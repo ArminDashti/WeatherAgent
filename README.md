@@ -8,7 +8,26 @@ Iran-focused weather WebUI + REST API. Cursor Dark theme, no auth, SQLite cache.
 |-------|------|
 | API | FastAPI + SQLite + APScheduler |
 | WebUI | Vite + React + Tailwind + Leaflet |
-| Weather | Open-Meteo (primary) + OpenWeatherMap + Tomorrow.io + Visual Crossing |
+| Weather | Open-Meteo (ECMWF/GFS/ICON) + OpenWeatherMap + Tomorrow.io + Visual Crossing + MET Norway + 7Timer! + wttr.in + NASA POWER |
+
+## How the answer is aggregated
+
+The stored current conditions and daily forecast are a consensus, not a single
+provider's output. On each sync the API queries every reachable source, then:
+
+1. Averages members of the same service (the four Open-Meteo model runs count
+   as one vote).
+2. Combines numeric fields across services with a trimmed mean — with four or
+   more services the coldest and warmest values are dropped, so one bad source
+   cannot move the answer.
+3. Reduces conditions to clear / cloudy / fog / drizzle / rain / snow / storm,
+   votes per service, and maps the winner back to a WMO code.
+4. Aligns daily rows by Tehran-local date and applies the same rules.
+
+NASA POWER is reanalysis and typically lags, so it is reported as a reference
+member but excluded from the answer when its latest sample is older than
+`AGGREGATE_MAX_AGE_HOURS` (default 6). The city page lists every provider and
+the temperature spread across services.
 
 ## Secrets (Infisical)
 
@@ -16,11 +35,13 @@ Project: **Example Project** · env: **dev** · path: `/`
 
 | Name | Use |
 |------|-----|
-| `OPENWEATHERMAP_API_KEY` | City-page enrichment / fallback |
-| `TOMORROW_API_KEY` | City-page enrichment / fallback |
-| `VISUALCROSSING_API_KEY` | City-page enrichment / fallback |
+| `OPENWEATHERMAP_API_KEY` | Aggregated current + 3-hourly forecast |
+| `TOMORROW_API_KEY` | Aggregated current + daily forecast |
+| `VISUALCROSSING_API_KEY` | Aggregated current + daily forecast |
 
-Open-Meteo public HTTP APIs need no key. Copy `.env.example` → `.env` and fill names from Infisical (never commit `.env`).
+Open-Meteo, MET Norway, 7Timer!, wttr.in and NASA POWER need no key, so the
+consensus still works when the commercial keys are absent. Copy `.env.example` →
+`.env` and fill names from Infisical (never commit `.env`).
 
 ## Run (Docker)
 
@@ -51,7 +72,7 @@ npm run dev
 
 - `/` — Iran map + current temps for important cities
 - `/forecast` — grid: City, Today, Tomorrow, Su/Mo…
-- `/cities/:slug` — city detail + multi-provider extras
+- `/cities/:slug` — city detail + per-provider consensus breakdown
 
 ## API
 
