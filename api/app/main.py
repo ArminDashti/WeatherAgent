@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -19,14 +20,21 @@ TEHRAN = ZoneInfo("Asia/Tehran")
 scheduler = AsyncIOScheduler()
 
 
+async def _initial_sync() -> None:
+    try:
+        result = await sync_all_cities()
+        print(f"initial aggregate sync: {result}")
+    except Exception as exc:  # noqa: BLE001 — startup must not die on network blip
+        print(f"initial sync failed: {exc}")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
     seed_cities()
-    try:
-        await sync_all_cities()
-    except Exception as exc:  # noqa: BLE001 — startup must not die on network blip
-        print(f"initial sync failed: {exc}")
+    # Aggregating every source for every city takes longer than startup should
+    # block, so prime the cache in the background; the DB keeps serving old rows.
+    _app.state.initial_sync = asyncio.create_task(_initial_sync())
     scheduler.add_job(
         sync_all_cities,
         "interval",

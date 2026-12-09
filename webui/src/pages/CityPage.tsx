@@ -120,7 +120,11 @@ export function CityPage() {
   }
 
   const { city, current, hourly, daily, extras } = state.data;
-  const providers = extras.providers ?? {};
+  const providers = extras.providers;
+  const members = providers?.members ?? {};
+  const memberNames = Object.keys(members);
+  const sourcesOk = new Set(providers?.sources_ok ?? []);
+  const tempSpread = providers?.agreement?.temp_c;
   const { Icon: CurrentWeather, className: wxColor } = weatherGlyph(current?.weather_code);
 
   const metrics: { icon: LucideIcon; iconClass: string; label: string; value: string }[] = [
@@ -333,36 +337,76 @@ export function CityPage() {
       </section>
 
       <section className="rounded-lg border border-[var(--border)] bg-[var(--bg-chrome)] px-4 py-3">
-        <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--fg-muted)]">
+        <div className="mb-2 flex flex-wrap items-baseline gap-2 text-xs font-medium text-[var(--fg-muted)]">
           <Layers size={14} aria-hidden className="text-[var(--wx-vis)]" />
-          Provider extras
+          Answer consensus
           <span className="font-normal">
-            · Open-Meteo primary; OWM / Tomorrow.io / Visual Crossing enrich
+            · {sourcesOk.size} free APIs aggregated — trimmed mean, conditions by majority
           </span>
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
-          {(["openweathermap", "tomorrow", "visualcrossing"] as const).map((key) => {
-            const p = providers[key] as Record<string, unknown> | null | undefined;
-            const ok = Boolean(p && !p.error);
-            const label = key.replace(/([a-z])([A-Z])/g, "$1 $2");
-            return (
-              <div key={key} className="inline-flex items-baseline gap-1.5">
-                <span className="capitalize text-[var(--fg-muted)]">{label}</span>
-                <span className={ok ? "text-[var(--success)]" : "text-[var(--fg-muted)]"}>
-                  {ok
-                    ? temp(p!.temp_c as number | null)
-                    : p?.error
-                      ? `Error ${String(p.error)}`
-                      : "—"}
+        {memberNames.length ? (
+          <>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-xs sm:grid-cols-3 lg:grid-cols-4">
+              {memberNames.map((key) => {
+                const member = members[key];
+                const ok = sourcesOk.has(key);
+                const value = ok
+                  ? temp(member.current?.temp_c ?? null)
+                  : member.error
+                    ? member.error
+                    : "stale";
+                return (
+                  <div
+                    key={key}
+                    className="flex items-baseline justify-between gap-2 border-b border-[var(--border)]/60 py-1"
+                  >
+                    <span className="truncate text-[var(--fg-muted)]" title={key}>
+                      {PROVIDER_LABELS[key] ?? key}
+                    </span>
+                    <span
+                      className={
+                        ok ? "shrink-0 tabular-nums text-[var(--success)]" : "shrink-0 text-[var(--fg-muted)]"
+                      }
+                      title={member.error ?? undefined}
+                    >
+                      {value}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--fg-muted)]">
+              {tempSpread?.spread != null && tempSpread.sources ? (
+                <span>
+                  Temperature spread ±{Math.round(tempSpread.spread)}° across {tempSpread.sources} services
                 </span>
-              </div>
-            );
-          })}
-        </div>
+              ) : null}
+              {providers?.generated_at ? (
+                <span>Updated {providers.generated_at.slice(11, 16)} UTC</span>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <p className="text-xs text-[var(--fg-muted)]">Provider breakdown appears after the next sync.</p>
+        )}
       </section>
     </motion.div>
   );
 }
+
+const PROVIDER_LABELS: Record<string, string> = {
+  "open-meteo": "Open-Meteo",
+  "open-meteo-ecmwf": "Open-Meteo ECMWF",
+  "open-meteo-gfs": "Open-Meteo GFS",
+  "open-meteo-icon": "Open-Meteo ICON",
+  openweathermap: "OpenWeatherMap",
+  tomorrow: "Tomorrow.io",
+  visualcrossing: "Visual Crossing",
+  "met-norway": "MET Norway",
+  "7timer": "7Timer!",
+  wttr: "wttr.in",
+  "nasa-power": "NASA POWER",
+};
 
 function MetricCell({
   icon: Icon,

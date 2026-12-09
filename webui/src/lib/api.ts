@@ -42,6 +42,33 @@ export type ForecastResponse = {
   }[];
 };
 
+export type ProviderCurrent = {
+  temp_c?: number | null;
+  feels_like_c?: number | null;
+  humidity?: number | null;
+  wind_kmh?: number | null;
+  pressure_hpa?: number | null;
+  visibility_km?: number | null;
+  uv_index?: number | null;
+  group?: string | null;
+};
+
+export type ProviderMember = {
+  service?: string | null;
+  error?: string | null;
+  observed_at?: string | null;
+  current?: ProviderCurrent | null;
+};
+
+export type ProvidersPayload = {
+  members?: Record<string, ProviderMember>;
+  services?: Record<string, Record<string, unknown>>;
+  agreement?: Record<string, { spread?: number | null; sources?: number }>;
+  sources_ok?: string[];
+  sources_failed?: { member: string; error: string }[];
+  generated_at?: string;
+};
+
 export type CityDetail = {
   city: {
     id: number;
@@ -88,7 +115,7 @@ export type CityDetail = {
     uv_index: number | null;
     visibility_km: number | null;
     pressure_hpa: number | null;
-    providers: Record<string, unknown> | null;
+    providers: ProvidersPayload | null;
   };
 };
 

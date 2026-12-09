@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS city_extras (
   visibility_km REAL,
   pressure_hpa REAL,
   providers_json TEXT,
+  aqi_updated_at TEXT,
   updated_at TEXT NOT NULL
 );
 
@@ -106,10 +107,17 @@ def _drop_name_fa_if_present(conn: sqlite3.Connection) -> None:
     conn.execute("PRAGMA foreign_keys = ON")
 
 
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
 def init_db() -> None:
     with get_db() as conn:
         conn.executescript(SCHEMA)
         _drop_name_fa_if_present(conn)
+        _ensure_column(conn, "city_extras", "aqi_updated_at", "TEXT")
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:
