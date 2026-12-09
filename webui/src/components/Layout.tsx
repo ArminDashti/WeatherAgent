@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { CalendarDays, CloudSun, Map, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import clsx from "clsx";
+import { ThemeToggle } from "./ThemeToggle";
 
 const nav = [
   { to: "/", label: "Map", icon: Map, end: true, color: "text-[var(--wx-rain)]" },
@@ -59,6 +60,8 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        <ThemeToggle collapsed={collapsed} />
       </aside>
 
       <main className="min-h-0 min-w-0 flex-1 overflow-auto">

@@ -1,6 +1,6 @@
 # WeatherAgent
 
-Iran-focused weather WebUI + REST API. Cursor Dark theme, no auth, SQLite cache.
+Iran-focused weather WebUI + REST API. Dark+ and light themes (sidebar toggle, follows the OS by default), no auth, SQLite cache.
 
 ## Stack
 

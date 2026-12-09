@@ -1,6 +1,8 @@
 /*
  * Cursor theme (source: Cursor's built-in "Cursor Dark" and "Cursor Light" editor themes).
  * Copied from armin-webui-curations references/themes/cursor-theme.css
+ * `.dark` below is the "Dark+" palette; `.light` is the light palette.
+ * The active class is toggled on <html> by src/lib/theme.tsx.
  */
 :root,
 .dark {
