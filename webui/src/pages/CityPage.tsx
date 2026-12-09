@@ -249,7 +249,10 @@ export function CityPage() {
                   background: "var(--bg-elevated)",
                   border: "1px solid var(--border)",
                   borderRadius: 8,
+                  color: "var(--fg)",
                 }}
+                labelStyle={{ color: "var(--fg)" }}
+                itemStyle={{ color: "var(--fg)" }}
               />
               <Area
                 type="monotone"
@@ -295,7 +298,10 @@ export function CityPage() {
                   background: "var(--bg-elevated)",
                   border: "1px solid var(--border)",
                   borderRadius: 8,
+                  color: "var(--fg)",
                 }}
+                labelStyle={{ color: "var(--fg)" }}
+                itemStyle={{ color: "var(--fg)" }}
               />
               <Area
                 type="monotone"

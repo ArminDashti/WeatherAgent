@@ -3,9 +3,9 @@
 ## Direction
 
 - **Mode:** Operate (task tool, not marketing)
-- **Theme:** Cursor Dark (armin-webui-curations tokens) — overrides ui-ux-pro-max sky/glass defaults
+- **Theme:** Dark+ and light (armin-webui-curations Cursor Dark / Cursor Light tokens) — sidebar toggle (System / Dark+ / Light), persisted to `localStorage`, defaults to the OS preference; overrides ui-ux-pro-max sky/glass defaults
 - **Typography:** Inter only (English labels in every region; no FA/RTL dual copy)
-- **Map:** OSM tiles + CSS invert (dark, no API key), compact temp markers, Iran-bounded Leaflet view
+- **Map:** OSM tiles + CSS invert under `.dark` only (no API key), compact temp markers, Iran-bounded Leaflet view
 
 ## Tokens
 
