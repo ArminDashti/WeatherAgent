@@ -6,11 +6,13 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.db import get_db, init_db, loads
+from app.location import get_location_weather, search_places
 from app.seed import seed_cities
 from app.providers import open_meteo
 from app.sync import enrich_city, sync_all_cities
@@ -84,6 +86,74 @@ def health():
         "cities": count,
         "last_sync": last["value"] if last else None,
     }
+
+
+class LocationRequest(BaseModel):
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    q: str | None = None
+    days: int = Field(default=7, ge=1, le=7)
+    hours: int = Field(default=24, ge=0, le=48)
+
+
+async def _resolve_location(
+    lat: float | None, lon: float | None, q: str | None
+) -> tuple[float, float, dict | None]:
+    if (lat is None) != (lon is None):
+        raise HTTPException(400, "Provide both lat and lon, or neither")
+    if lat is not None and lon is not None:
+        return lat, lon, None
+    if q:
+        try:
+            hits = await search_places(q, count=1)
+        except Exception as exc:  # noqa: BLE001 — upstream geocoder down
+            raise HTTPException(502, f"Geocoding failed: {exc}") from exc
+        if not hits:
+            raise HTTPException(404, f"Place not found: {q}")
+        place = hits[0]
+        return place["lat"], place["lon"], place
+    raise HTTPException(400, "Provide lat and lon, or q=<place name>")
+
+
+async def _location_response(
+    lat: float | None, lon: float | None, q: str | None, days: int, hours: int
+) -> dict:
+    resolved_lat, resolved_lon, place = await _resolve_location(lat, lon, q)
+    payload = await get_location_weather(
+        resolved_lat, resolved_lon, days=days, hours=hours, place=place
+    )
+    if payload.get("current") is None:
+        raise HTTPException(502, "No weather provider returned data for this location")
+    return payload
+
+
+@app.get("/api/location/search")
+async def location_search(q: str = Query(min_length=1), count: int = Query(5, ge=1, le=10)):
+    """Resolve a place name to candidate coordinates (free, no key)."""
+    try:
+        results = await search_places(q, count=count)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(502, f"Geocoding failed: {exc}") from exc
+    return {"query": q, "results": results}
+
+
+@app.get("/api/location")
+@app.get("/api/weather")
+async def location_weather(
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lon: float | None = Query(default=None, ge=-180, le=180),
+    q: str | None = None,
+    days: int = Query(default=7, ge=1, le=7),
+    hours: int = Query(default=24, ge=0, le=48),
+):
+    """Weather for any location: coordinates (``lat``/``lon``) or place name (``q``)."""
+    return await _location_response(lat, lon, q, days, hours)
+
+
+@app.post("/api/location")
+async def location_weather_post(body: LocationRequest):
+    """Same as ``GET /api/location``, with parameters in a JSON body."""
+    return await _location_response(body.lat, body.lon, body.q, body.days, body.hours)
 
 
 @app.get("/api/cities")

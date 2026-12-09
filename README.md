@@ -81,3 +81,60 @@ npm run dev
 - `GET /api/forecast`
 - `GET /api/cities/{slug}`
 - `POST /api/sync`
+
+### Weather for any location
+
+Pass a location — coordinates or a place name — and get one consensus answer
+back. Unlike `/api/cities/{slug}` this does not need a seeded city: it runs
+the same cross-provider aggregation live for the requested point and adds
+hourly forecast, air quality, sun times, and plain-language advisories.
+
+```bash
+# by coordinates
+curl "http://localhost:8780/api/location?lat=35.69439&lon=51.42151&days=7&hours=24"
+# by place name (first geocoding hit)
+curl "http://localhost:8780/api/location?q=Shiraz"
+# same, as POST with a JSON body (also available as GET /api/weather)
+curl -X POST http://localhost:8780/api/location \
+  -H 'Content-Type: application/json' \
+  -d '{"lat": 29.61, "lon": 52.54, "days": 3, "hours": 12}'
+# resolve a name to candidate coordinates first
+curl "http://localhost:8780/api/location/search?q=Tehran&count=3"
+```
+
+Parameters: `lat` (-90–90) + `lon` (-180–180), or `q` (place name);
+`days` 1–7 (default 7), `hours` 0–48 (default 24). Errors: `400` when
+neither/both-partial coordinates are given, `404` for an unknown place,
+`422` for out-of-range values, `502` when no provider returns data.
+
+Response (excerpt):
+
+```json
+{
+  "location": {"lat": 35.69439, "lon": 51.42151, "name": "Tehran",
+               "country": "Iran", "timezone": "Asia/Tehran",
+               "nearest_city": {"slug": "tehran", "name_en": "Tehran", "distance_km": 3.0},
+               "matched_city": true},
+  "current": {"temp_c": -1.7, "temp_f": 28.9, "feels_like_c": -3.2,
+              "humidity": 37.2, "wind_kmh": 11.7, "wind_compass": "NNW",
+              "pressure_hpa": 1015.4, "visibility_km": 13.2,
+              "uv_index": 0.0, "uv_label": "Low",
+              "weather_code": 0, "label_en": "Clear", "group": "clear"},
+  "sun": {"sunrise": "2026-12-10T07:02", "sunset": "2026-12-10T16:51"},
+  "air_quality": {"aqi": 76, "pm25": 33.6, "category": "Poor"},
+  "hourly": [{"time": "2026-12-10T00:00", "temp_c": 0.0, "precip_mm": 0.0,
+              "wind_kmh": 3.3, "label_en": "Clear"}],
+  "daily": [{"date": "2026-12-10", "temp_max_c": 6.6, "temp_min_c": -2.5,
+             "precip_mm": 0.0, "label_en": "Clear", "sources": 4}],
+  "highlights": ["Freezing temperatures — dress warmly.", "Poor air quality …"],
+  "summary": "-1.7°C and clear, wind 11.7 km/h from the NNW. Today -2.5–6.6°C.",
+  "providers": {"sources_ok": ["open-meteo", "…"], "sources_failed": [],
+                "agreement": {"temp_c": {"spread": 18.0, "sources": 4}}},
+  "cached": false
+}
+```
+
+Notes: daily dates are Tehran-local (`Asia/Tehran`), matching the seeded-city
+endpoints. Results are cached in memory per ~1 km cell for
+`LOCATION_CACHE_MINUTES` (default 10; set `0` to disable) and returned with
+`"cached": true`.
