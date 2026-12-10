@@ -76,6 +76,7 @@ def _day_cell(row: dict | None) -> dict | None:
         "temp_max_c": row.get("temp_max_c"),
         "temp_min_c": row.get("temp_min_c"),
         "precip_mm": row.get("precip_mm"),
+        "precip_probability_pct": row.get("precip_probability_pct"),
     }
 
 
@@ -163,16 +164,20 @@ async def location_weather_post(body: LocationRequest):
 
 @app.get("/api/cities")
 def list_cities():
+    today = datetime.now(TEHRAN).date().isoformat()
     with get_db() as conn:
         rows = conn.execute(
             """
             SELECT c.*, w.temp_c, w.feels_like_c, w.weather_code, w.humidity,
-                   w.wind_kmh, w.wind_dir, w.updated_at AS weather_updated_at
+                   w.wind_kmh, w.wind_dir, w.updated_at AS weather_updated_at,
+                   d.precip_probability_pct AS today_precip_probability_pct
             FROM cities c
             LEFT JOIN current_weather w ON w.city_id = c.id
+            LEFT JOIN daily_forecast d ON d.city_id = c.id AND d.date = ?
             WHERE c.important = 1
             ORDER BY c.name_en
-            """
+            """,
+            (today,),
         ).fetchall()
     out = []
     for r in rows:
@@ -199,7 +204,8 @@ def forecast_grid():
         ]
         forecasts = conn.execute(
             f"""
-            SELECT city_id, date, weather_code, temp_max_c, temp_min_c, precip_mm
+            SELECT city_id, date, weather_code, temp_max_c, temp_min_c, precip_mm,
+                   precip_probability_pct
             FROM daily_forecast
             WHERE date IN ({",".join("?" * len(date_strs))})
             """,

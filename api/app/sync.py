@@ -94,13 +94,15 @@ def _write_city(conn, city: dict, result: dict, now_iso: str) -> bool:
         conn.execute(
             """
             INSERT INTO daily_forecast (
-              city_id, date, weather_code, temp_max_c, temp_min_c, precip_mm
-            ) VALUES (?, ?, ?, ?, ?, ?)
+              city_id, date, weather_code, temp_max_c, temp_min_c, precip_mm,
+              precip_probability_pct
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(city_id, date) DO UPDATE SET
               weather_code=excluded.weather_code,
               temp_max_c=excluded.temp_max_c,
               temp_min_c=excluded.temp_min_c,
-              precip_mm=excluded.precip_mm
+              precip_mm=excluded.precip_mm,
+              precip_probability_pct=excluded.precip_probability_pct
             """,
             (
                 city["id"],
@@ -109,6 +111,7 @@ def _write_city(conn, city: dict, result: dict, now_iso: str) -> bool:
                 day.get("temp_max_c"),
                 day.get("temp_min_c"),
                 day.get("precip_mm"),
+                day.get("precip_probability_pct"),
             ),
         )
 

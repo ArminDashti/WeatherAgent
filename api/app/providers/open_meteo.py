@@ -19,7 +19,7 @@ CURRENT_FIELDS = (
 )
 DAILY_FIELDS = (
     "weather_code,temperature_2m_max,temperature_2m_min,"
-    "precipitation_sum,sunrise,sunset,uv_index_max"
+    "precipitation_sum,precipitation_probability_max,sunrise,sunset,uv_index_max"
 )
 
 
@@ -99,6 +99,9 @@ async def fetch_point(lat: float, lon: float, models: str | None = None, member:
                 "temp_max_c": _at(daily_raw.get("temperature_2m_max") or [], i),
                 "temp_min_c": _at(daily_raw.get("temperature_2m_min") or [], i),
                 "precip_mm": _at(daily_raw.get("precipitation_sum") or [], i),
+                "precip_probability_pct": _at(
+                    daily_raw.get("precipitation_probability_max") or [], i
+                ),
             }
         )
 
@@ -123,7 +126,7 @@ async def fetch_forecast_batch(cities: list[dict]) -> dict:
         "latitude": lats,
         "longitude": lons,
         "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,uv_index_max",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,uv_index_max",
         "timezone": "Asia/Tehran",
         "forecast_days": 7,
         "wind_speed_unit": "kmh",
@@ -196,7 +199,7 @@ async def fetch_hourly(lat: float, lon: float, hours: int = 24) -> list[dict]:
         "longitude": lon,
         "hourly": (
             "temperature_2m,apparent_temperature,weather_code,precipitation,"
-            "wind_speed_10m,uv_index,is_day"
+            "precipitation_probability,wind_speed_10m,uv_index,is_day"
         ),
         "timezone": "Asia/Tehran",
         "forecast_hours": hours,
@@ -220,6 +223,9 @@ async def fetch_hourly(lat: float, lon: float, hours: int = 24) -> list[dict]:
                 "feels_like_c": _at(hourly.get("apparent_temperature") or [], i),
                 "weather_code": _at(hourly.get("weather_code") or [], i),
                 "precip_mm": _at(hourly.get("precipitation") or [], i),
+                "precip_probability_pct": _at(
+                    hourly.get("precipitation_probability") or [], i
+                ),
                 "wind_kmh": _at(hourly.get("wind_speed_10m") or [], i),
                 "uv_index": _at(hourly.get("uv_index") or [], i),
                 "aqi": aqi_by_time.get(t),

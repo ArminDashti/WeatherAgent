@@ -73,6 +73,8 @@ export type CitySummary = {
   wind_kmh: number | null;
   label_en: string;
   weather_updated_at: string | null;
+  /** Chance of precipitation today, % (0–100), from the daily forecast. */
+  today_precip_probability_pct?: number | null;
 };
 
 export type DayCell = {
@@ -82,6 +84,7 @@ export type DayCell = {
   temp_max_c: number | null;
   temp_min_c: number | null;
   precip_mm: number | null;
+  precip_probability_pct: number | null;
 } | null;
 
 export type ForecastResponse = {
@@ -148,6 +151,7 @@ export type CityDetail = {
     feels_like_c: number | null;
     weather_code: number | null;
     precip_mm: number | null;
+    precip_probability_pct?: number | null;
     wind_kmh: number | null;
     uv_index: number | null;
     aqi: number | null;
@@ -161,6 +165,7 @@ export type CityDetail = {
     temp_max_c: number | null;
     temp_min_c: number | null;
     precip_mm: number | null;
+    precip_probability_pct?: number | null;
     label_en: string;
     label_fa?: string | null;
   }[];
@@ -259,6 +264,7 @@ export type LocationWeather = {
     time: string;
     temp_c: number | null;
     weather_code: number | null;
+    precip_probability_pct?: number | null;
     label_en: string;
     is_day?: boolean | null;
   }[];
@@ -268,6 +274,7 @@ export type LocationWeather = {
     temp_max_c: number | null;
     temp_min_c: number | null;
     precip_mm?: number | null;
+    precip_probability_pct?: number | null;
     label_en: string;
   }[];
   highlights: string[];

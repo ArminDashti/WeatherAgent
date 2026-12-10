@@ -139,6 +139,10 @@ def _highlights(current: dict, daily: list[dict], aqi: float | None) -> list[str
     if aqi is not None and aqi > 60:
         notes.append(f"Poor air quality (European AQI {aqi:g}) — sensitive groups should limit outdoor exertion.")
     today = daily[0] if daily else {}
+    chance = today.get("precip_probability_pct")
+    if chance is not None and chance >= 50 and (today.get("precip_mm") or 0) < 10:
+        kind = "snow" if today.get("weather_code") in (71, 73, 75, 77, 85, 86) else "rain"
+        notes.append(f"{chance:g}% chance of {kind} today.")
     if (today.get("precip_mm") or 0) >= 10:
         notes.append(f"Heavy rain expected today ({today['precip_mm']} mm).")
     tomorrow = daily[1] if len(daily) > 1 else {}

@@ -181,6 +181,10 @@ def _daily_per_service(rows: list[dict]) -> dict[str, dict]:
             "temp_max_c": _mean(row.get("temp_max_c") for row in members),
             "temp_min_c": _mean(row.get("temp_min_c") for row in members),
             "precip_mm": _mean(row.get("precip_mm") for row in members),
+            # Only Open-Meteo members report a probability; None elsewhere is fine.
+            "precip_probability_pct": _mean(
+                row.get("precip_probability_pct") for row in members
+            ),
             "group": Counter(g for g, _ in groups).most_common(1)[0][0] if groups else None,
         }
     return out
@@ -217,6 +221,7 @@ def _aggregate_daily(results: list[dict], priority: dict[str, int]) -> list[dict
         if tmax is not None and tmin is not None and tmin > tmax:
             tmax, tmin = tmin, tmax
         precip = _robust_mean(row.get("precip_mm") for row in rows)
+        probability = _robust_mean(row.get("precip_probability_pct") for row in rows)
         out.append(
             {
                 "date": day,
@@ -225,6 +230,11 @@ def _aggregate_daily(results: list[dict], priority: dict[str, int]) -> list[dict
                 "temp_max_c": tmax,
                 "temp_min_c": tmin,
                 "precip_mm": max(0.0, precip) if precip is not None else None,
+                "precip_probability_pct": (
+                    int(round(min(100.0, max(0.0, probability))))
+                    if probability is not None
+                    else None
+                ),
                 "sources": len(rows),
             }
         )

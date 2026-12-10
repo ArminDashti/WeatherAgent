@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
+import { PrecipChance } from "../components/PrecipChance";
 import { api, REFRESH_INTERVAL_MS, type ForecastResponse } from "../lib/api";
 import { range } from "../lib/format";
 import { weatherGlyph } from "../lib/weatherIcon";
@@ -95,6 +96,11 @@ export function ForecastPage() {
                           </span>
                         </div>
                         <div className="text-xs text-[var(--fg-muted)]">{cell?.label_en ?? "—"}</div>
+                        <PrecipChance
+                          pct={cell?.precip_probability_pct}
+                          code={cell?.weather_code}
+                          className="mt-0.5 text-xs text-[var(--fg-muted)]"
+                        />
                       </td>
                     );
                   })}
