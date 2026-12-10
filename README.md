@@ -104,7 +104,8 @@ live location lookups = 5, a manual sync = 10.
 - The **Account** page (`/account`) is just sign-in / sign-up. A signed-in
   user's profile, totals (today / last 7 days / all time), per-endpoint
   breakdown, recent activity and **API keys** live on **My account**
-  (`/my-account`, sidebar); guests are redirected to `/account`.
+  (`/my-account`, via the sidebar-bottom entry: "Sign in" for guests, avatar
+  + first/last name for signed-in users); guests are redirected to `/account`.
 - Registering **upgrades the same guest row**, so the usage history carries
   over; signing in is optional and only adds cross-device history.
 - API keys (`wa_…`) are minted per registered user from My account, shown
