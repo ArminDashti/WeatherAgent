@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from app.accounts import AccountMiddleware, router as accounts_router
 from app.config import settings
 from app.db import get_db, init_db, loads
 from app.location import get_location_weather, search_places
@@ -54,10 +55,13 @@ origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins or ["*"],
-    allow_credentials=False,
+    allow_credentials=bool(origins),
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Account-Id", "X-Account-Token"],
 )
+app.add_middleware(AccountMiddleware)
+app.include_router(accounts_router)
 
 
 def _day_cell(row: dict | None) -> dict | None:
@@ -267,6 +271,12 @@ async def city_detail(slug: str):
     except Exception as exc:  # noqa: BLE001 — city page still useful without hourly
         print(f"hourly fetch failed for {slug}: {exc}")
         hourly_raw = []
+    # Day/night for the header icon: first hourly slot is the current hour;
+    # fall back to today's sunrise/sunset window (Tehran-local strings).
+    is_day = hourly_raw[0].get("is_day") if hourly_raw else None
+    if is_day is None and extras.get("sunrise") and extras.get("sunset"):
+        now_hm = datetime.now(TEHRAN).strftime("%H:%M")
+        is_day = extras["sunrise"][11:16] <= now_hm < extras["sunset"][11:16]
     code = current["weather_code"] if current else None
     return {
         "city": {
@@ -279,6 +289,7 @@ async def city_detail(slug: str):
         "current": {
             **(dict(current) if current else {}),
             "label_en": label(code),
+            "is_day": is_day,
         }
         if current
         else None,

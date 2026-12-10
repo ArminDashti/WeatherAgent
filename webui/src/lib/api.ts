@@ -1,11 +1,63 @@
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
+/** Poll the API this often so open pages pick up each 15-min backend sync. */
+export const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
+
+const TOKEN_KEY = "wa_account_token";
+
+function accountToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberToken(res: Response) {
+  const token = res.headers.get("X-Account-Token");
+  if (token) {
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+    } catch {
+      // storage blocked: the session cookie still carries the account
+    }
+  }
+}
+
+export function clearAccountToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  const token = accountToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    credentials: "same-origin",
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  rememberToken(res);
   if (!res.ok) {
-    throw new Error(`${res.status} ${res.statusText}`);
+    let detail = "";
+    try {
+      detail = ((await res.json()) as { detail?: string }).detail ?? "";
+    } catch {
+      // non-JSON error body: fall through to the status line
+    }
+    throw new Error(detail || `${res.status} ${res.statusText}`);
   }
   return res.json() as Promise<T>;
+}
+
+function get<T>(path: string): Promise<T> {
+  return request<T>("GET", path);
 }
 
 export type CitySummary = {
@@ -88,13 +140,18 @@ export type CityDetail = {
     label_en: string;
     label_fa?: string | null;
     updated_at: string;
+    is_day?: boolean | null;
   } | null;
   hourly: {
     time: string;
     temp_c: number | null;
+    feels_like_c: number | null;
     weather_code: number | null;
     precip_mm: number | null;
     wind_kmh: number | null;
+    uv_index: number | null;
+    aqi: number | null;
+    is_day: boolean | null;
     label_en: string;
     label_fa?: string | null;
   }[];
@@ -119,9 +176,49 @@ export type CityDetail = {
   };
 };
 
+export type Account = {
+  id: number;
+  kind: "guest" | "user";
+  email: string | null;
+  display_name: string;
+  created_at: string;
+  last_seen_at: string;
+};
+
+export type UsageSummary = {
+  total_requests: number;
+  total_units: number;
+  today_requests: number;
+  today_units: number;
+  last_7d_requests: number;
+  last_7d_units: number;
+  by_endpoint: { endpoint: string; requests: number; units: number }[];
+  recent: {
+    endpoint: string;
+    method: string;
+    status_code: number;
+    cost_units: number;
+    created_at: string;
+  }[];
+};
+
+export type AccountResponse = { account: Account; usage: UsageSummary };
+
 export const api = {
   health: () => get<{ ok: boolean; cities: number; last_sync: string | null }>("/api/health"),
   cities: () => get<{ cities: CitySummary[] }>("/api/cities"),
   forecast: () => get<ForecastResponse>("/api/forecast"),
   city: (slug: string) => get<CityDetail>(`/api/cities/${slug}`),
+  usage: () => get<AccountResponse>("/api/account/usage"),
+  register: (body: { email: string; password: string; display_name?: string }) =>
+    request<AccountResponse>("POST", "/api/auth/register", body),
+  login: (body: { email: string; password: string }) =>
+    request<AccountResponse>("POST", "/api/auth/login", body),
+  logout: async () => {
+    try {
+      await request<{ ok: boolean }>("POST", "/api/auth/logout");
+    } finally {
+      clearAccountToken();
+    }
+  },
 };

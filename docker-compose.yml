@@ -10,6 +10,8 @@ services:
     environment:
       SQLITE_PATH: /data/weather.db
       CORS_ORIGINS: http://localhost:8781,http://127.0.0.1:8781
+      SYNC_INTERVAL_MINUTES: "15"
+      EXTRAS_TTL_MINUTES: "15"
     restart: unless-stopped
 
   webui:

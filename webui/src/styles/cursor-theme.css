@@ -34,6 +34,7 @@
   --scrollbar-thumb-hover: #F0F0F01E;
   /* Weather / stat icon accents (Nord-ish on Cursor Dark) */
   --wx-sun: #EBCB8B;
+  --wx-moon: #B9C8DC;
   --wx-partly: #D08770;
   --wx-cloud: #A0A8B8;
   --wx-fog: #8B919E;
@@ -79,6 +80,7 @@
   --scrollbar-thumb: #14141424;
   --scrollbar-thumb-hover: #14141433;
   --wx-sun: #CD4500;
+  --wx-moon: #4C6A8A;
   --wx-partly: #CD4500;
   --wx-cloud: #626262;
   --wx-fog: #8A8A8A;

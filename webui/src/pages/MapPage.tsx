@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { IranMap } from "../components/IranMap";
-import { api, type CitySummary } from "../lib/api";
+import { api, REFRESH_INTERVAL_MS, type CitySummary } from "../lib/api";
 
 export function MapPage() {
   const [cities, setCities] = useState<CitySummary[]>([]);
@@ -10,19 +10,22 @@ export function MapPage() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const load = async (silent = false) => {
       try {
         const data = await api.cities();
         if (alive) setCities(data.cities);
       } catch (e) {
-        toast.error("Failed to load cities");
         console.error(e);
+        if (alive && !silent) toast.error("Failed to load cities");
       } finally {
         if (alive) setLoading(false);
       }
-    })();
+    };
+    void load();
+    const id = setInterval(() => void load(true), REFRESH_INTERVAL_MS);
     return () => {
       alive = false;
+      clearInterval(id);
     };
   }, []);
 

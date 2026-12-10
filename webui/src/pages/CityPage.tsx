@@ -24,11 +24,12 @@ import {
   Sunrise,
   Sunset,
   Thermometer,
+  ThermometerSun,
   Wind,
 } from "lucide-react";
 import { toast } from "sonner";
-import { api, type CityDetail } from "../lib/api";
-import { range, temp } from "../lib/format";
+import { api, REFRESH_INTERVAL_MS, type CityDetail } from "../lib/api";
+import { aqiLabel, range, temp } from "../lib/format";
 import { weatherGlyph } from "../lib/weatherIcon";
 
 type LoadState =
@@ -41,18 +42,19 @@ export function CityPage() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const requestId = useRef(0);
 
-  const load = useCallback(async (citySlug: string) => {
+  const load = useCallback(async (citySlug: string, silent = false) => {
     const id = ++requestId.current;
-    setState({ status: "loading" });
+    if (!silent) setState({ status: "loading" });
     try {
       const res = await api.city(citySlug);
       if (id !== requestId.current) return;
       setState({ status: "ready", data: res });
     } catch (e) {
       if (id !== requestId.current) return;
+      console.error(e);
+      if (silent) return; // keep showing the last good data
       const message = e instanceof Error ? e.message : "Failed to load city";
       toast.error("Failed to load city");
-      console.error(e);
       setState({ status: "error", message });
     }
   }, []);
@@ -60,7 +62,9 @@ export function CityPage() {
   useEffect(() => {
     if (!slug) return;
     void load(slug);
+    const id = setInterval(() => void load(slug, true), REFRESH_INTERVAL_MS);
     return () => {
+      clearInterval(id);
       requestId.current += 1;
     };
   }, [slug, load]);
@@ -80,6 +84,11 @@ export function CityPage() {
       (state.status === "ready" ? state.data.hourly : []).map((h) => ({
         hour: h.time.slice(11, 16),
         temp: h.temp_c,
+        feelsLike: h.feels_like_c,
+        uv: h.uv_index,
+        aqi: h.aqi,
+        isDay: h.is_day,
+        weatherCode: h.weather_code,
       })),
     [state],
   );
@@ -125,7 +134,10 @@ export function CityPage() {
   const memberNames = Object.keys(members);
   const sourcesOk = new Set(providers?.sources_ok ?? []);
   const tempSpread = providers?.agreement?.temp_c;
-  const { Icon: CurrentWeather, className: wxColor } = weatherGlyph(current?.weather_code);
+  const { Icon: CurrentWeather, className: wxColor } = weatherGlyph(
+    current?.weather_code,
+    current?.is_day,
+  );
 
   const metrics: { icon: LucideIcon; iconClass: string; label: string; value: string }[] = [
     {
@@ -143,13 +155,13 @@ export function CityPage() {
     {
       icon: Leaf,
       iconClass: "text-[var(--wx-aqi)]",
-      label: "AQI",
+      label: "Air quality",
       value: extras.aqi != null ? String(Math.round(extras.aqi)) : "—",
     },
     {
       icon: SunMedium,
       iconClass: "text-[var(--wx-uv)]",
-      label: "UV",
+      label: "UV index",
       value: extras.uv_index != null ? String(Math.round(extras.uv_index)) : "—",
     },
     {
@@ -244,16 +256,7 @@ export function CityPage() {
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
               <XAxis dataKey="hour" stroke="var(--fg-muted)" fontSize={11} interval={2} />
               <YAxis stroke="var(--fg-muted)" fontSize={12} unit="°" width={36} />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--bg-elevated)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  color: "var(--fg)",
-                }}
-                labelStyle={{ color: "var(--fg)" }}
-                itemStyle={{ color: "var(--fg)" }}
-              />
+              <Tooltip content={<HourlyTooltip />} />
               <Area
                 type="monotone"
                 dataKey="temp"
@@ -267,7 +270,7 @@ export function CityPage() {
         </div>
         <div className="scrollbar-thin mt-3 flex gap-2 overflow-x-auto pb-1">
           {hourly.map((h) => {
-            const { Icon: HourWeather, className: hourColor } = weatherGlyph(h.weather_code);
+            const { Icon: HourWeather, className: hourColor } = weatherGlyph(h.weather_code, h.is_day);
             return (
               <div
                 key={h.time}
@@ -413,6 +416,75 @@ const PROVIDER_LABELS: Record<string, string> = {
   wttr: "wttr.in",
   "nasa-power": "NASA POWER",
 };
+
+type HourlyPoint = {
+  temp?: number | null;
+  feelsLike?: number | null;
+  uv?: number | null;
+  aqi?: number | null;
+  isDay?: boolean | null;
+  weatherCode?: number | null;
+};
+
+/** "Next 24 hours" hover card: time, temperature, feels-like, UV, air quality. */
+function HourlyTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: { payload?: HourlyPoint }[];
+  label?: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0].payload ?? {};
+  const { Icon: WxIcon, className: wxColor } = weatherGlyph(p.weatherCode, p.isDay);
+  const rows: { icon: LucideIcon; iconClass: string; label: string; value: string }[] = [
+    {
+      icon: Thermometer,
+      iconClass: "text-[var(--wx-temp)]",
+      label: "Temperature",
+      value: temp(p.temp),
+    },
+    {
+      icon: ThermometerSun,
+      iconClass: "text-[var(--wx-temp)]",
+      label: "Feels like",
+      value: temp(p.feelsLike),
+    },
+    {
+      icon: SunMedium,
+      iconClass: "text-[var(--wx-uv)]",
+      label: "UV index",
+      value: p.uv != null ? String(Math.round(p.uv)) : "—",
+    },
+    {
+      icon: Leaf,
+      iconClass: "text-[var(--wx-aqi)]",
+      label: "Air quality",
+      value: p.aqi != null ? `${Math.round(p.aqi)} · ${aqiLabel(p.aqi)}` : "—",
+    },
+  ];
+  return (
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--fg)] shadow-lg">
+      <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
+        <WxIcon size={14} aria-hidden className={wxColor} />
+        {label}
+      </div>
+      <dl className="space-y-1 text-xs">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-center justify-between gap-4">
+            <dt className="flex items-center gap-1 text-[var(--fg-muted)]">
+              <r.icon size={12} aria-hidden className={r.iconClass} />
+              {r.label}
+            </dt>
+            <dd className="font-medium tabular-nums">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 function MetricCell({
   icon: Icon,

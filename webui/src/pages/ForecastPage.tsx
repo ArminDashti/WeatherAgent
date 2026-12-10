@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
-import { api, type ForecastResponse } from "../lib/api";
+import { api, REFRESH_INTERVAL_MS, type ForecastResponse } from "../lib/api";
 import { range } from "../lib/format";
 import { weatherGlyph } from "../lib/weatherIcon";
 
@@ -11,17 +11,20 @@ export function ForecastPage() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const load = async (silent = false) => {
       try {
         const res = await api.forecast();
         if (alive) setData(res);
       } catch (e) {
-        toast.error("Failed to load forecast");
         console.error(e);
+        if (alive && !silent) toast.error("Failed to load forecast");
       }
-    })();
+    };
+    void load();
+    const id = setInterval(() => void load(true), REFRESH_INTERVAL_MS);
     return () => {
       alive = false;
+      clearInterval(id);
     };
   }, []);
 
