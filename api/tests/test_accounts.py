@@ -66,5 +66,35 @@ class GuestAccountTest(unittest.TestCase):
         self.assertFalse(accounts._verify_password("nope-nope", updated["password_hash"]))
 
 
+class AdminAccountTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        init_db()
+
+    def test_default_admin_seeded_and_idempotent(self):
+        admin = accounts.ensure_admin_account()
+        self.assertTrue(admin["is_admin"])
+        self.assertEqual(admin["kind"], "user")
+        self.assertEqual(admin["email"], "weather@weather.local")
+        self.assertEqual(admin["first_name"], "admin")
+        self.assertEqual(admin["last_name"], "admin")
+        self.assertEqual(admin["display_name"], "admin admin")
+
+        public = accounts.public_account(admin)
+        self.assertTrue(public["is_admin"])
+        self.assertEqual(public["first_name"], "admin")
+        self.assertEqual(public["last_name"], "admin")
+
+        logged_in = accounts.login_account("weather@weather.local", "weather@weather.local")
+        self.assertIsNotNone(logged_in)
+        self.assertEqual(logged_in[0]["id"], admin["id"])
+        self.assertTrue(logged_in[0]["is_admin"])
+        self.assertIsNone(accounts.login_account("weather@weather.local", "wrong-password"))
+
+        # Seeding again must not duplicate or reset the password.
+        again = accounts.ensure_admin_account()
+        self.assertEqual(again["id"], admin["id"])
+
+
 if __name__ == "__main__":
     unittest.main()

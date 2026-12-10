@@ -181,6 +181,9 @@ export type Account = {
   kind: "guest" | "user";
   email: string | null;
   display_name: string;
+  first_name: string;
+  last_name: string;
+  is_admin: boolean;
   created_at: string;
   last_seen_at: string;
 };

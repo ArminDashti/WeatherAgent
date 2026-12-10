@@ -61,6 +61,9 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT UNIQUE,
   password_hash TEXT,
   display_name TEXT NOT NULL DEFAULT '',
+  first_name TEXT NOT NULL DEFAULT '',
+  last_name TEXT NOT NULL DEFAULT '',
+  is_admin INTEGER NOT NULL DEFAULT 0,
   kind TEXT NOT NULL DEFAULT 'guest' CHECK (kind IN ('guest', 'user')),
   created_at TEXT NOT NULL,
   last_seen_at TEXT NOT NULL
@@ -149,6 +152,9 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         _drop_name_fa_if_present(conn)
         _ensure_column(conn, "city_extras", "aqi_updated_at", "TEXT")
+        _ensure_column(conn, "users", "first_name", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "users", "last_name", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "users", "is_admin", "INTEGER NOT NULL DEFAULT 0")
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:

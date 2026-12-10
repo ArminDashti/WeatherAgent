@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     # (empty = endpoint disabled).
     account_session_days: int = 90
     accounting_admin_token: str = ""
+    # Default admin account seeded on startup (override in .env for real deploys).
+    admin_email: str = "weather@weather.local"
+    admin_password: str = "weather@weather.local"
+    admin_first_name: str = "admin"
+    admin_last_name: str = "admin"
 
 
 settings = Settings()

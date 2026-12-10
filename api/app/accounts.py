@@ -59,11 +59,19 @@ def _verify_password(password: str, stored: str | None) -> bool:
 
 
 def public_account(user: dict) -> dict:
+    first_name = user.get("first_name") or ""
+    last_name = user.get("last_name") or ""
+    display_name = user.get("display_name") or ""
+    if not display_name and (first_name or last_name):
+        display_name = f"{first_name} {last_name}".strip()
     return {
         "id": user["id"],
         "kind": user["kind"],
         "email": user.get("email"),
-        "display_name": user.get("display_name") or "",
+        "display_name": display_name,
+        "first_name": first_name,
+        "last_name": last_name,
+        "is_admin": bool(user.get("is_admin")),
         "created_at": user["created_at"],
         "last_seen_at": user["last_seen_at"],
     }
@@ -253,6 +261,46 @@ def login_account(email: str, password: str) -> tuple[dict, str] | None:
             return None
         token = create_session(conn, row["id"])
         return dict(row), token
+
+
+def ensure_admin_account() -> dict:
+    """Idempotently seed the default admin (ADMIN_* settings).
+
+    Creates the account on first run; on later runs only promotes/fills
+    missing fields — an existing password is never reset.
+    """
+    email = normalize_email(settings.admin_email)
+    first_name = (settings.admin_first_name or "").strip()
+    last_name = (settings.admin_last_name or "").strip()
+    display_name = f"{first_name} {last_name}".strip() or email.split("@")[0]
+    now = _iso(_now())
+    with get_db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if row is None:
+            conn.execute(
+                """
+                INSERT INTO users
+                    (email, password_hash, display_name, first_name, last_name,
+                     is_admin, kind, created_at, last_seen_at)
+                VALUES (?, ?, ?, ?, ?, 1, 'user', ?, ?)
+                """,
+                (email, _hash_password(settings.admin_password), display_name,
+                 first_name, last_name, now, now),
+            )
+        else:
+            conn.execute(
+                """
+                UPDATE users SET kind = 'user', is_admin = 1,
+                    password_hash = COALESCE(password_hash, ?),
+                    display_name = CASE WHEN display_name = '' THEN ? ELSE display_name END,
+                    first_name = CASE WHEN first_name = '' THEN ? ELSE first_name END,
+                    last_name = CASE WHEN last_name = '' THEN ? ELSE last_name END
+                WHERE id = ?
+                """,
+                (_hash_password(settings.admin_password), display_name,
+                 first_name, last_name, row["id"]),
+            )
+        return dict(conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone())
 
 
 def _client_ip(request: Request) -> str | None:
