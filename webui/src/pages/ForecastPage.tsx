@@ -62,7 +62,6 @@ export function ForecastPage() {
                       <CalendarDays size={12} aria-hidden className="text-[var(--wx-partly)]" />
                       {col.label}
                     </div>
-                    <div className="text-[10px] font-normal opacity-70">{col.date.slice(5)}</div>
                   </th>
                 ))}
               </tr>

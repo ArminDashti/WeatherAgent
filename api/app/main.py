@@ -188,7 +188,7 @@ def forecast_grid():
     today = datetime.now(TEHRAN).date()
     dates = [today + timedelta(days=i) for i in range(6)]  # today..+5
     date_strs = [d.isoformat() for d in dates]
-    weekday_abbr = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    weekday_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
     with get_db() as conn:
         cities = [
@@ -218,7 +218,7 @@ def forecast_grid():
         columns.append(
             {
                 "key": d.isoformat(),
-                "label": weekday_abbr[d.weekday()],
+                "label": weekday_names[d.weekday()],
                 "date": d.isoformat(),
             }
         )
