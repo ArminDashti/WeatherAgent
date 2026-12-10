@@ -96,5 +96,52 @@ class AdminAccountTest(unittest.TestCase):
         self.assertEqual(again["id"], admin["id"])
 
 
+class ApiKeyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        init_db()
+
+    def test_key_lifecycle(self):
+        with get_db() as conn:
+            guest, _token = accounts.create_guest(conn)
+        user = accounts.register_account(guest["id"], "keys@example.com", "correct-horse-9", "Keys")
+
+        with get_db() as conn:
+            row, full_key = accounts.create_api_key(conn, user["id"], "  my script  ")
+
+        self.assertTrue(full_key.startswith(accounts.API_KEY_PREFIX))
+        self.assertEqual(row["name"], "my script")
+        self.assertEqual(row["key_prefix"], full_key[:11])
+        self.assertNotEqual(row["key_hash"], full_key)
+        self.assertIsNone(row["last_used_at"])
+        self.assertIsNone(row["revoked_at"])
+
+        public = accounts.public_api_key(row)
+        self.assertNotIn("key_hash", public)
+        self.assertNotIn("api_key", public)
+
+        # Resolving stamps last_used_at and returns the owning user.
+        with get_db() as conn:
+            resolved = accounts.resolve_presented_token(conn, full_key)
+        self.assertEqual(resolved["id"], user["id"])
+        self.assertIsNotNone(accounts.list_api_keys(user["id"])[0]["last_used_at"])
+
+        with get_db() as conn:
+            self.assertIsNone(accounts.resolve_presented_token(conn, accounts.API_KEY_PREFIX + "bogus"))
+
+        # Another user cannot revoke it; the owner can, and it stops resolving.
+        with get_db() as conn:
+            other_guest, _other_token = accounts.create_guest(conn)
+        other = accounts.register_account(other_guest["id"], "other-keys@example.com", "correct-horse-9", "Other")
+        self.assertIsNone(accounts.revoke_api_key(other["id"], row["id"]))
+
+        revoked = accounts.revoke_api_key(user["id"], row["id"])
+        self.assertIsNotNone(revoked["revoked_at"])
+        with get_db() as conn:
+            self.assertIsNone(accounts.resolve_presented_token(conn, full_key))
+        # Revoking again is idempotent for the owner.
+        self.assertIsNotNone(accounts.revoke_api_key(user["id"], row["id"])["revoked_at"])
+
+
 if __name__ == "__main__":
     unittest.main()
