@@ -101,7 +101,7 @@ export function AccountPage() {
             {account.display_name || (isGuest ? "Guest" : account.email)}
           </span>
           <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--fg-muted)]">
-            {isGuest ? "Guest — no sign-in needed" : "Registered"}
+            {isGuest ? "Guest — no sign-in needed" : account.is_admin ? "Admin" : "Registered"}
           </span>
         </div>
         <p className="mt-2 text-sm text-[var(--fg-muted)]">

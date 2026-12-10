@@ -40,7 +40,24 @@ type LoadState =
 export function CityPage() {
   const { slug } = useParams();
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  // Section 4 (Answer consensus / provider breakdown) is admin-only.
+  const [isAdmin, setIsAdmin] = useState(false);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .usage()
+      .then((res) => {
+        if (alive) setIsAdmin(res.account.is_admin === true);
+      })
+      .catch(() => {
+        // Guest/unknown account: keep the admin section hidden.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const load = useCallback(async (citySlug: string, silent = false) => {
     const id = ++requestId.current;
@@ -345,6 +362,7 @@ export function CityPage() {
         </div>
       </section>
 
+      {isAdmin ? (
       <section className="rounded-lg border border-[var(--border)] bg-[var(--bg-chrome)] px-4 py-3">
         <div className="mb-2 flex flex-wrap items-baseline gap-2 text-xs font-medium text-[var(--fg-muted)]">
           <Layers size={14} aria-hidden className="text-[var(--wx-vis)]" />
@@ -399,6 +417,7 @@ export function CityPage() {
           <p className="text-xs text-[var(--fg-muted)]">Provider breakdown appears after the next sync.</p>
         )}
       </section>
+      ) : null}
     </motion.div>
   );
 }

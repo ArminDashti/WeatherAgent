@@ -6,11 +6,11 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.accounts import AccountMiddleware, router as accounts_router
+from app.accounts import AccountMiddleware, ensure_admin_account, router as accounts_router
 from app.config import settings
 from app.db import get_db, init_db, loads
 from app.location import get_location_weather, search_places
@@ -35,6 +35,7 @@ async def _initial_sync() -> None:
 async def lifespan(_app: FastAPI):
     init_db()
     seed_cities()
+    ensure_admin_account()
     # Aggregating every source for every city takes longer than startup should
     # block, so prime the cache in the background; the DB keeps serving old rows.
     _app.state.initial_sync = asyncio.create_task(_initial_sync())
@@ -240,7 +241,7 @@ def forecast_grid():
 
 
 @app.get("/api/cities/{slug}")
-async def city_detail(slug: str):
+async def city_detail(slug: str, request: Request):
     today = datetime.now(TEHRAN).date().isoformat()
     with get_db() as conn:
         city = conn.execute(
@@ -309,7 +310,10 @@ async def city_detail(slug: str):
         ],
         "extras": {
             **{k: v for k, v in extras.items() if k != "providers_json"},
-            "providers": loads(extras.get("providers_json")),
+            # Provider breakdown (city page section 4) is admin-only.
+            "providers": loads(extras.get("providers_json"))
+            if bool((request.state.account or {}).get("is_admin"))
+            else None,
         },
     }
 
