@@ -207,16 +207,33 @@ export type UsageSummary = {
 
 export type AccountResponse = { account: Account; usage: UsageSummary };
 
+export type ApiKeySummary = {
+  id: number;
+  name: string;
+  key_prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+/** Full key is returned only once, at creation. */
+export type CreatedApiKey = ApiKeySummary & { api_key: string };
+
 export const api = {
   health: () => get<{ ok: boolean; cities: number; last_sync: string | null }>("/api/health"),
   cities: () => get<{ cities: CitySummary[] }>("/api/cities"),
   forecast: () => get<ForecastResponse>("/api/forecast"),
   city: (slug: string) => get<CityDetail>(`/api/cities/${slug}`),
   usage: () => get<AccountResponse>("/api/account/usage"),
+  me: () => get<AccountResponse>("/api/auth/me"),
+  apiKeys: () => get<{ api_keys: ApiKeySummary[] }>("/api/account/api-keys"),
+  createApiKey: (name?: string) =>
+    request<CreatedApiKey>("POST", "/api/account/api-keys", { name: name?.trim() || undefined }),
+  revokeApiKey: (id: number) => request<ApiKeySummary>("DELETE", `/api/account/api-keys/${id}`),
   register: (body: { email: string; password: string; display_name?: string }) =>
-    request<AccountResponse>("POST", "/api/auth/register", body),
+    request<{ account: Account; token: string | null }>("POST", "/api/auth/register", body),
   login: (body: { email: string; password: string }) =>
-    request<AccountResponse>("POST", "/api/auth/login", body),
+    request<{ account: Account; token: string }>("POST", "/api/auth/login", body),
   logout: async () => {
     try {
       await request<{ ok: boolean }>("POST", "/api/auth/logout");

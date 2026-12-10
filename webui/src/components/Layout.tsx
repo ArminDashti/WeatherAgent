@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { CalendarDays, CloudSun, Map, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
+import { CalendarDays, CloudSun, KeyRound, Map, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import clsx from "clsx";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -8,6 +8,7 @@ const nav = [
   { to: "/", label: "Map", icon: Map, end: true, color: "text-[var(--wx-rain)]" },
   { to: "/forecast", label: "Forecast", icon: CalendarDays, color: "text-[var(--wx-partly)]" },
   { to: "/account", label: "Account", icon: UserRound, color: "text-[var(--wx-sun)]" },
+  { to: "/my-account", label: "My account", icon: KeyRound, color: "text-[var(--wx-partly)]" },
 ];
 
 export function Layout() {

@@ -78,7 +78,8 @@ npm run dev
 - `/` — Iran map + current temps for important cities
 - `/forecast` — grid: City, Today, Tomorrow, Su/Mo…
 - `/cities/:slug` — city detail + per-provider consensus breakdown
-- `/account` — your (guest or registered) account and usage accounting
+- `/account` — sign in / sign up only (optional; guests keep browsing)
+- `/my-account` — signed-in user's area: profile, API keys, usage accounting
 
 ## API
 
@@ -89,6 +90,7 @@ npm run dev
 - `POST /api/sync`
 - `GET /api/auth/me`, `GET /api/account/usage` — current account + usage
 - `POST /api/auth/register` / `/api/auth/login` / `/api/auth/logout` — optional
+- `GET|POST /api/account/api-keys`, `DELETE /api/account/api-keys/{id}` — registered users' personal API keys (full key shown once at creation)
 
 ### Accounts & usage accounting
 
@@ -99,12 +101,16 @@ as `Authorization: Bearer <token>`) and records every request in
 `usage_events` with a cost in units: cached reads = 1, city detail = 3,
 live location lookups = 5, a manual sync = 10.
 
-- The **Account** page (`/account`) shows any visitor their own totals
-  (today / last 7 days / all time), per-endpoint breakdown, and recent
-  activity.
-- Registering from that page **upgrades the same guest row**, so the usage
-  history carries over; signing in is optional and only adds cross-device
-  history.
+- The **Account** page (`/account`) is just sign-in / sign-up. A signed-in
+  user's profile, totals (today / last 7 days / all time), per-endpoint
+  breakdown, recent activity and **API keys** live on **My account**
+  (`/my-account`, sidebar); guests are redirected to `/account`.
+- Registering **upgrades the same guest row**, so the usage history carries
+  over; signing in is optional and only adds cross-device history.
+- API keys (`wa_…`) are minted per registered user from My account, shown
+  once, and stored hashed. Send one as `Authorization: Bearer wa_…` or
+  `X-API-Key: wa_…` to call the API as that user; revoke any time from the
+  same page.
 - Operators can get everyone’s totals (JSON) from
   `GET /api/admin/accounts` with header `X-Admin-Token: $ACCOUNTING_ADMIN_TOKEN`;
   the endpoint is disabled (404) while that env var is empty.

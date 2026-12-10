@@ -4,7 +4,9 @@ Nobody has to log in: the middleware auto-provisions a guest account (one
 row in ``users`` plus a session cookie / bearer token) on the first API call
 and meters every request into ``usage_events``. Registering upgrades that
 same guest row, so a visitor keeps their usage history; logging in is purely
-optional and never blocks weather endpoints.
+optional and never blocks weather endpoints. Registered users manage their
+profile, usage and personal API keys (``wa_…``, sent as ``Bearer`` or
+``X-API-Key``) from their account area; guests cannot mint keys.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from app.config import settings
 from app.db import get_db
 
 COOKIE_NAME = "wa_account"
+API_KEY_PREFIX = "wa_"
 _PBKDF2_ITERATIONS = 210_000
 
 router = APIRouter()
@@ -134,11 +137,96 @@ def resolve_token(conn, token: str | None) -> dict | None:
 
 
 def extract_token(request: Request) -> str | None:
-    """Bearer / X-Account-Token header wins, then the session cookie."""
+    """Bearer / X-API-Key / X-Account-Token header wins, then the session cookie.
+
+    The bearer value may be a session token or a per-user API key (``wa_…``);
+    both are resolved by :func:`resolve_presented_token`.
+    """
     authorization = request.headers.get("authorization", "")
     if authorization.lower().startswith("bearer "):
         return authorization[7:].strip() or None
-    return request.headers.get("x-account-token") or request.cookies.get(COOKIE_NAME)
+    return (
+        request.headers.get("x-api-key")
+        or request.headers.get("x-account-token")
+        or request.cookies.get(COOKIE_NAME)
+    )
+
+
+def create_api_key(conn, user_id: int, name: str | None) -> tuple[dict, str]:
+    """Mint a per-user API key; only its SHA-256 hash + prefix are stored."""
+    full_key = API_KEY_PREFIX + secrets.token_urlsafe(32)
+    now = _iso(_now())
+    cursor = conn.execute(
+        """
+        INSERT INTO api_keys (user_id, name, key_hash, key_prefix, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (user_id, (name or "").strip(), _hash_token(full_key), full_key[:11], now),
+    )
+    row = conn.execute("SELECT * FROM api_keys WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return dict(row), full_key
+
+
+def resolve_api_key(conn, key: str) -> dict | None:
+    if not key:
+        return None
+    row = conn.execute(
+        """
+        SELECT u.* FROM api_keys k JOIN users u ON u.id = k.user_id
+        WHERE k.key_hash = ? AND k.revoked_at IS NULL
+        """,
+        (_hash_token(key),),
+    ).fetchone()
+    if row is None:
+        return None
+    now = _iso(_now())
+    conn.execute("UPDATE api_keys SET last_used_at = ? WHERE key_hash = ?", (now, _hash_token(key)))
+    conn.execute("UPDATE users SET last_seen_at = ? WHERE id = ?", (now, row["id"]))
+    user = dict(row)
+    user["last_seen_at"] = now
+    return user
+
+
+def resolve_presented_token(conn, token: str | None) -> dict | None:
+    user = resolve_token(conn, token)
+    if user is None and token and token.startswith(API_KEY_PREFIX):
+        user = resolve_api_key(conn, token)
+    return user
+
+
+def public_api_key(row: dict) -> dict:
+    return {
+        "id": row["id"],
+        "name": row.get("name") or "",
+        "key_prefix": row["key_prefix"],
+        "created_at": row["created_at"],
+        "last_used_at": row.get("last_used_at"),
+        "revoked_at": row.get("revoked_at"),
+    }
+
+
+def list_api_keys(user_id: int) -> list[dict]:
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM api_keys WHERE user_id = ? ORDER BY id DESC", (user_id,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def revoke_api_key(user_id: int, key_id: int) -> dict | None:
+    """Soft-revoke the caller's own key; returns the row, or None if not theirs."""
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT * FROM api_keys WHERE id = ? AND user_id = ?", (key_id, user_id)
+        ).fetchone()
+        if row is None:
+            return None
+        if row["revoked_at"] is None:
+            conn.execute(
+                "UPDATE api_keys SET revoked_at = ? WHERE id = ?", (_iso(_now()), key_id)
+            )
+            row = conn.execute("SELECT * FROM api_keys WHERE id = ?", (key_id,)).fetchone()
+        return dict(row)
 
 
 def endpoint_label(path: str) -> str:
@@ -339,12 +427,16 @@ class AccountMiddleware(BaseHTTPMiddleware):
         ):
             return await call_next(request)
 
-        skip_create = path == "/api/auth/login" or path.startswith("/api/admin/")
+        skip_create = (
+            path == "/api/auth/login"
+            or path.startswith("/api/admin/")
+            or path.startswith("/api/account/api-keys")
+        )
         user: dict | None = None
         token: str | None = None
         is_new = False
         with get_db() as conn:
-            user = resolve_token(conn, extract_token(request))
+            user = resolve_presented_token(conn, extract_token(request))
             if user is None and not skip_create:
                 user, token = create_guest(conn)
                 is_new = True
@@ -364,7 +456,7 @@ class AccountMiddleware(BaseHTTPMiddleware):
         metered = not (
             path.startswith("/api/auth")
             or path.startswith("/api/admin")
-            or path == "/api/account/usage"
+            or path.startswith("/api/account/")
         )
         if user is not None and metered:
             record_usage(user["id"], request.method, path, response.status_code, _client_ip(request))
@@ -396,6 +488,43 @@ def my_usage(request: Request):
     if user is None:
         raise HTTPException(401, "No account")
     return {"account": public_account(user), "usage": usage_summary(user["id"])}
+
+
+class CreateApiKeyRequest(BaseModel):
+    name: str | None = Field(default=None, max_length=80)
+
+
+def _require_registered(request: Request) -> dict:
+    user = request.state.account
+    if user is None:
+        raise HTTPException(401, "Sign in required")
+    if user["kind"] != "user":
+        raise HTTPException(403, "Create an account to use API keys")
+    return user
+
+
+@router.get("/api/account/api-keys")
+def my_api_keys(request: Request):
+    user = _require_registered(request)
+    return {"api_keys": [public_api_key(k) for k in list_api_keys(user["id"])]}
+
+
+@router.post("/api/account/api-keys", status_code=201)
+def create_my_api_key(request: Request, body: CreateApiKeyRequest | None = None):
+    user = _require_registered(request)
+    with get_db() as conn:
+        row, full_key = create_api_key(conn, user["id"], (body.name if body else None))
+    # The full key is returned once here; only its hash is stored.
+    return {**public_api_key(row), "api_key": full_key}
+
+
+@router.delete("/api/account/api-keys/{key_id}")
+def revoke_my_api_key(key_id: int, request: Request):
+    user = _require_registered(request)
+    row = revoke_api_key(user["id"], key_id)
+    if row is None:
+        raise HTTPException(404, "API key not found")
+    return public_api_key(row)
 
 
 @router.post("/api/auth/register")
