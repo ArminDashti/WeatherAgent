@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Check, Copy, KeyRound, Loader2, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { api, type AccountResponse, type ApiKeySummary } from "../lib/api";
@@ -25,6 +25,7 @@ function fmtDate(iso: string | null) {
 /** Signed-in user's own area: profile, API keys and usage. Guests go to /account. */
 export function MyAccountPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [data, setData] = useState<AccountResponse | null>(null);
   const [keys, setKeys] = useState<ApiKeySummary[]>([]);
   const [keyName, setKeyName] = useState("");
@@ -274,7 +275,14 @@ export function MyAccountPage() {
       ) : null}
 
       <p className="mt-4 text-xs text-[var(--fg-muted)]">
-        Looking for sign-in? <Link to="/account" className="underline hover:text-[var(--fg)]">Go to Account</Link>
+        Looking for sign-in?{" "}
+        <Link
+          to="/account"
+          state={{ backgroundLocation: { pathname: location.pathname, search: location.search, hash: location.hash } }}
+          className="underline hover:text-[var(--fg)]"
+        >
+          Go to Account
+        </Link>
       </p>
     </div>
   );

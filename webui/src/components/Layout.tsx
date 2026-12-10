@@ -21,7 +21,8 @@ function initialsOf(name: string) {
 
 /** Lowest sidebar entry: "Sign in" for guests, avatar + name for signed-in users. */
 function AccountEntry({ collapsed }: { collapsed: boolean }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [account, setAccount] = useState<Account | null>(null);
 
   // Refetch on navigation so sign-in/sign-out (which navigate) update the entry.
@@ -52,6 +53,19 @@ function AccountEntry({ collapsed }: { collapsed: boolean }) {
     <div className="border-t border-[var(--border)] p-2">
       <NavLink
         to={signedIn ? "/my-account" : "/account"}
+        // Guests get the sign-in/sign-up modal over the current page (see App);
+        // the background location is where closing the modal returns to. While
+        // the modal is already open, keep the original background page.
+        state={
+          signedIn
+            ? undefined
+            : {
+                backgroundLocation:
+                  pathname === "/account"
+                    ? (location.state as { backgroundLocation?: unknown } | null)?.backgroundLocation
+                    : { pathname, search: location.search, hash: location.hash },
+              }
+        }
         aria-label={signedIn ? `My account — ${label}` : "Sign in"}
         title={collapsed ? label : undefined}
         className={({ isActive }) =>
