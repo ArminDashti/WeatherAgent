@@ -517,6 +517,452 @@ button:active:not(:disabled) {
   }
 }
 
+/* --- Scene layer: ground/road, trees, leaves, car (day & night) --- */
+
+/* Polluted air: drifting smog veil + hazy sun, dimmed sky */
+.wx-smog {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--warning) 30%, transparent),
+    color-mix(in srgb, var(--warning) 15%, transparent) 55%,
+    transparent 82%
+  );
+  animation: wx-smog-drift 11s ease-in-out infinite alternate;
+}
+@keyframes wx-smog-drift {
+  from {
+    transform: translateX(-2%);
+  }
+  to {
+    transform: translateX(2%);
+  }
+}
+.wx-sun-disc {
+  position: absolute;
+  top: 16px;
+  right: 52px;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--warning) 55%, #fff);
+  filter: blur(7px);
+  opacity: 0.75;
+}
+.wx-backdrop[data-pollution="true"] .wx-glow {
+  filter: saturate(0.35) brightness(1.1);
+}
+.wx-backdrop[data-pollution="true"] .wx-rays {
+  opacity: 0.12;
+}
+.wx-backdrop[data-pollution="true"] .wx-star {
+  filter: brightness(0.55);
+}
+.wx-backdrop[data-pollution="true"] .wx-tree {
+  opacity: 0.45;
+}
+
+/* Ground strip with animated road dashes; ::before is the snow/ice edge */
+.wx-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--fg) 13%, transparent),
+    color-mix(in srgb, var(--fg) 5%, transparent) 55%,
+    transparent
+  );
+}
+.wx-ground::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-snow) 75%, #fff), transparent);
+  opacity: 0;
+}
+.wx-ground::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  height: 3px;
+  background: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, var(--fg) 28%, transparent) 0 22px,
+    transparent 22px 48px
+  );
+  animation: wx-road-dash 0.7s linear infinite;
+}
+@keyframes wx-road-dash {
+  to {
+    background-position-x: -48px;
+  }
+}
+.wx-backdrop[data-precip="snow"] .wx-ground::before,
+.wx-backdrop[data-precip="mix"] .wx-ground::before,
+.wx-backdrop[data-freeze="true"] .wx-ground::before {
+  opacity: 1;
+}
+/* Light sweep travelling across icy ground (freeze only) */
+.wx-ice-shine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -90px;
+  width: 90px;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, #fff 22%, transparent), transparent);
+  transform: skewX(-18deg);
+  opacity: 0;
+}
+.wx-backdrop[data-freeze="true"] .wx-ice-shine {
+  animation: wx-ice-sweep 5.5s ease-in-out infinite alternate;
+}
+@keyframes wx-ice-sweep {
+  0%,
+  20% {
+    opacity: 0;
+    transform: skewX(-18deg) translateX(0);
+  }
+  35% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: skewX(-18deg) translateX(60vw);
+  }
+}
+
+/* Trees along the roadside, swaying (harder in wind) */
+.wx-tree {
+  position: absolute;
+  bottom: 16px;
+  animation: wx-tree-sway 5s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+.wx-tree-a {
+  left: 3%;
+  width: 40px;
+}
+.wx-tree-b {
+  right: 5%;
+  width: 50px;
+  animation-duration: 6.5s;
+  animation-delay: -2s;
+}
+.wx-tree-c {
+  left: 42%;
+  width: 32px;
+  opacity: 0.6;
+  animation-duration: 7.5s;
+  animation-delay: -4s;
+}
+.wx-tree svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.wx-canopy {
+  fill: color-mix(in srgb, var(--wx-aqi) 52%, var(--fg) 48%);
+  stroke: color-mix(in srgb, var(--wx-aqi) 52%, var(--fg) 48%);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.wx-trunk {
+  fill: color-mix(in srgb, var(--wx-partly) 65%, var(--fg) 35%);
+}
+.wx-tree-snow {
+  fill: #fff;
+  opacity: 0;
+}
+.wx-backdrop[data-freeze="true"] .wx-tree-snow,
+.wx-backdrop[data-precip="snow"] .wx-tree-snow,
+.wx-backdrop[data-precip="mix"] .wx-tree-snow {
+  opacity: 0.9;
+}
+@keyframes wx-tree-sway {
+  from {
+    transform: rotate(-1.4deg);
+  }
+  to {
+    transform: rotate(1.7deg);
+  }
+}
+.wx-backdrop[data-wind="true"] .wx-tree {
+  animation-name: wx-tree-sway-strong;
+  animation-duration: 1.9s;
+}
+@keyframes wx-tree-sway-strong {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+/* Falling leaves; blown sideways-fast when windy */
+.wx-leaf {
+  position: absolute;
+  top: -12px;
+  width: 11px;
+  height: 7px;
+  border-radius: 2px 70% 2px 70%;
+  opacity: 0;
+  animation: wx-leaf-fall linear infinite;
+}
+.wx-leaf-a {
+  background: color-mix(in srgb, var(--wx-partly) 80%, transparent);
+}
+.wx-leaf-b {
+  background: color-mix(in srgb, var(--wx-aqi) 75%, transparent);
+}
+.wx-leaf-c {
+  background: color-mix(in srgb, var(--warning) 80%, transparent);
+}
+@keyframes wx-leaf-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  12%,
+  88% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(var(--wx-sway, 14px), 120px, 0) rotate(170deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--wx-sway, 14px) * -1), 235px, 0) rotate(340deg);
+  }
+}
+.wx-backdrop[data-wind="true"] .wx-leaf {
+  animation-name: wx-leaf-blow;
+}
+@keyframes wx-leaf-blow {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, -6px, 0) rotate(0deg);
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(-180px, var(--wx-sway, 10px), 0) rotate(190deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-360px, -4px, 0) rotate(360deg);
+  }
+}
+
+/* Wind also hurries the clouds and steepens the rain slant */
+.wx-backdrop[data-wind="true"] .wx-cloud-a {
+  animation-duration: 11s;
+}
+.wx-backdrop[data-wind="true"] .wx-cloud-b {
+  animation-duration: 17s;
+}
+.wx-backdrop[data-wind="true"] .wx-cloud-c {
+  animation-duration: 22s;
+}
+.wx-backdrop[data-wind="true"] .wx-drop {
+  animation-name: wx-rain-fall-wind;
+}
+@keyframes wx-rain-fall-wind {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(22deg);
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(-150px, 340px, 0) rotate(22deg);
+    opacity: 0;
+  }
+}
+
+/* The car: drives across the header, bobbing, wheels spinning */
+.wx-car-wrap {
+  position: absolute;
+  left: 0;
+  bottom: 14px;
+  width: 154px;
+  animation: wx-drive 24s linear infinite;
+}
+@keyframes wx-drive {
+  from {
+    transform: translateX(-180px);
+  }
+  to {
+    transform: translateX(112vw);
+  }
+}
+.wx-car-bob {
+  display: block;
+  animation: wx-car-bob 0.55s ease-in-out infinite alternate;
+}
+@keyframes wx-car-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+.wx-car-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.wx-car-body {
+  fill: color-mix(in srgb, var(--primary) 78%, var(--fg) 22%);
+}
+.wx-car-glass {
+  fill: color-mix(in srgb, var(--wx-rain) 55%, #fff 10%);
+  opacity: 0.9;
+}
+.wx-car-frost {
+  fill: #fff;
+  opacity: 0;
+}
+.wx-backdrop[data-freeze="true"] .wx-car-frost,
+.wx-backdrop[data-precip="snow"] .wx-car-frost,
+.wx-backdrop[data-precip="mix"] .wx-car-frost {
+  opacity: 0.85;
+}
+.wx-car-line {
+  stroke: color-mix(in srgb, var(--fg) 35%, transparent);
+  stroke-width: 1.5;
+  fill: none;
+}
+.wx-car-line-fill {
+  fill: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+.wx-car-light {
+  fill: var(--wx-sun);
+}
+.wx-car-tail {
+  fill: var(--danger);
+}
+.wx-tire {
+  fill: #17181a;
+  stroke: color-mix(in srgb, var(--fg) 45%, transparent);
+  stroke-width: 1.5;
+}
+.wx-wheel-spin {
+  animation: wx-wheel-spin 0.55s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.wx-spoke {
+  stroke: color-mix(in srgb, var(--fg) 70%, transparent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.wx-hub {
+  fill: color-mix(in srgb, var(--fg) 75%, transparent);
+}
+@keyframes wx-wheel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Headlight beam at night */
+.wx-beam {
+  fill: color-mix(in srgb, var(--wx-sun) 40%, transparent);
+  opacity: 0;
+  filter: blur(1.5px);
+}
+.wx-backdrop[data-night="true"] .wx-beam {
+  opacity: 0.55;
+}
+/* Windshield wiper sweep in rain / mix */
+.wx-wiper {
+  stroke: #101214;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+}
+.wx-backdrop[data-precip="rain"] .wx-wiper,
+.wx-backdrop[data-precip="mix"] .wx-wiper {
+  opacity: 1;
+  animation: wx-wiper 0.85s ease-in-out infinite alternate;
+}
+@keyframes wx-wiper {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(30deg);
+  }
+}
+/* Exhaust puffs in the cold */
+.wx-puff {
+  fill: color-mix(in srgb, var(--fg) 38%, transparent);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.wx-puff-b {
+  animation-delay: -0.9s;
+}
+.wx-puff-c {
+  animation-delay: -1.7s;
+}
+.wx-backdrop[data-freeze="true"] .wx-puff {
+  animation: wx-puff 2.6s linear infinite;
+}
+@keyframes wx-puff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  25% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-26px, -12px) scale(1.6);
+  }
+}
+
+/* Frost vignette + sparkles (freeze) */
+.wx-frost {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 55%,
+    color-mix(in srgb, var(--wx-snow) 26%, transparent) 100%
+  );
+}
+.wx-sparkle {
+  position: absolute;
+  top: var(--wx-top, 20%);
+  width: var(--wx-size, 3px);
+  height: var(--wx-size, 3px);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--wx-snow) 90%, #fff);
+  animation: wx-twinkle ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wx-backdrop .wx-drop,
   .wx-backdrop .wx-flake,
@@ -524,12 +970,23 @@ button:active:not(:disabled) {
   .wx-backdrop .wx-flash,
   .wx-backdrop .wx-rays,
   .wx-backdrop .wx-shooting-star,
-  .wx-backdrop .wx-gust {
+  .wx-backdrop .wx-gust,
+  .wx-backdrop .wx-leaf,
+  .wx-backdrop .wx-sparkle {
     display: none;
   }
   .wx-backdrop .wx-cloud,
   .wx-backdrop .wx-fog-band,
   .wx-backdrop .wx-glow,
+  .wx-backdrop .wx-smog,
+  .wx-backdrop .wx-tree,
+  .wx-backdrop .wx-car-wrap,
+  .wx-backdrop .wx-car-bob,
+  .wx-backdrop .wx-wheel-spin,
+  .wx-backdrop .wx-wiper,
+  .wx-backdrop .wx-puff,
+  .wx-backdrop .wx-ice-shine,
+  .wx-backdrop .wx-ground::after,
   .wx-hero-icon {
     animation: none !important;
   }

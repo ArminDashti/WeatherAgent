@@ -216,7 +216,14 @@ export function CityPage() {
       transition={{ type: "spring", bounce: 0, duration: 0.4 }}
     >
       <header className="relative mb-3 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-chrome)] p-4 sm:p-5">
-        <WeatherBackdrop code={current?.weather_code} isDay={current?.is_day} />
+        <WeatherBackdrop
+          code={current?.weather_code}
+          isDay={current?.is_day}
+          tempC={current?.temp_c}
+          windKmh={current?.wind_kmh}
+          aqi={extras.aqi}
+          visibilityKm={extras.visibility_km}
+        />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{city.name_en}</h1>
