@@ -147,23 +147,23 @@ button:active:not(:disabled) {
 }
 
 .wx-backdrop[data-kind="cloudy"] {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-cloud) 12%, transparent), transparent 70%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-cloud) 18%, transparent), transparent 70%);
 }
 .wx-backdrop[data-kind="fog"] {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-fog) 10%, transparent), transparent 75%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-fog) 16%, transparent), transparent 75%);
 }
 .wx-backdrop[data-kind="drizzle"],
 .wx-backdrop[data-kind="rain"] {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--wx-rain) 10%, transparent), transparent 60%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--wx-rain) 16%, transparent), transparent 60%);
 }
 .wx-backdrop[data-kind="snow"] {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-snow) 10%, transparent), transparent 70%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-snow) 16%, transparent), transparent 70%);
 }
 .wx-backdrop[data-kind="storm"] {
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--wx-storm) 8%, transparent),
-    color-mix(in srgb, var(--wx-rain) 12%, transparent) 55%,
+    color-mix(in srgb, var(--wx-storm) 14%, transparent),
+    color-mix(in srgb, var(--wx-rain) 20%, transparent) 55%,
     transparent 85%
   );
 }
@@ -176,11 +176,11 @@ button:active:not(:disabled) {
   width: 220px;
   height: 220px;
   border-radius: 9999px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--wx-sun) 38%, transparent), transparent 65%);
-  animation: wx-glow-pulse 9s ease-in-out infinite alternate;
+  background: radial-gradient(circle, color-mix(in srgb, var(--wx-sun) 55%, transparent), transparent 65%);
+  animation: wx-glow-pulse 5s ease-in-out infinite alternate;
 }
 .wx-backdrop[data-kind="partly-day"] .wx-glow {
-  background: radial-gradient(circle, color-mix(in srgb, var(--wx-sun) 26%, transparent), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--wx-sun) 40%, transparent), transparent 65%);
 }
 .wx-backdrop[data-kind="clear-night"] .wx-glow,
 .wx-backdrop[data-kind="partly-night"] .wx-glow {
@@ -188,15 +188,15 @@ button:active:not(:disabled) {
   right: -25px;
   width: 170px;
   height: 170px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--wx-moon) 30%, transparent), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--wx-moon) 45%, transparent), transparent 65%);
 }
 @keyframes wx-glow-pulse {
   from {
-    transform: scale(1);
-    opacity: 0.75;
+    transform: scale(0.95);
+    opacity: 0.8;
   }
   to {
-    transform: scale(1.12);
+    transform: scale(1.22);
     opacity: 1;
   }
 }
@@ -205,47 +205,53 @@ button:active:not(:disabled) {
 .wx-cloud {
   position: absolute;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--wx-cloud) 16%, transparent);
+  background: color-mix(in srgb, var(--wx-cloud) 27%, transparent);
   filter: blur(18px);
   animation: wx-cloud-drift linear infinite;
 }
 .wx-cloud-a {
   --wx-travel: 300%;
+  --wx-bob: 7px;
   left: -12%;
   top: 6%;
   width: 46%;
   height: 52px;
-  animation-duration: 38s;
+  animation-duration: 20s;
 }
 .wx-cloud-b {
   --wx-travel: 340%;
+  --wx-bob: 5px;
   left: -8%;
   top: 36%;
   width: 34%;
   height: 40px;
   opacity: 0.7;
-  animation-duration: 55s;
-  animation-delay: -22s;
+  animation-duration: 30s;
+  animation-delay: -13s;
 }
 .wx-cloud-c {
   --wx-travel: 380%;
+  --wx-bob: 9px;
   left: -6%;
   top: 64%;
   width: 28%;
   height: 34px;
   opacity: 0.5;
-  animation-duration: 70s;
-  animation-delay: -40s;
+  animation-duration: 38s;
+  animation-delay: -19s;
 }
 .wx-backdrop[data-kind="storm"] .wx-cloud {
   background: color-mix(in srgb, var(--wx-cloud) 26%, transparent);
 }
 @keyframes wx-cloud-drift {
   from {
-    transform: translateX(0);
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(calc(var(--wx-travel, 320%) / 2), var(--wx-bob, 4px));
   }
   to {
-    transform: translateX(var(--wx-travel, 320%));
+    transform: translate(var(--wx-travel, 320%), 0);
   }
 }
 
@@ -259,32 +265,32 @@ button:active:not(:disabled) {
   background: linear-gradient(
     to right,
     transparent,
-    color-mix(in srgb, var(--wx-fog) 26%, transparent),
+    color-mix(in srgb, var(--wx-fog) 40%, transparent),
     transparent
   );
-  filter: blur(10px);
+  filter: blur(8px);
   animation: wx-fog-slide ease-in-out infinite alternate;
 }
 .wx-fog-a {
   top: 20%;
-  animation-duration: 11s;
+  animation-duration: 6s;
 }
 .wx-fog-b {
   top: 50%;
-  animation-duration: 14s;
-  animation-delay: -5s;
+  animation-duration: 8s;
+  animation-delay: -3s;
 }
 .wx-fog-c {
   top: 78%;
-  animation-duration: 9s;
-  animation-delay: -3s;
+  animation-duration: 5.5s;
+  animation-delay: -2s;
 }
 @keyframes wx-fog-slide {
   from {
-    transform: translateX(-4%);
+    transform: translateX(-9%);
   }
   to {
-    transform: translateX(4%);
+    transform: translateX(9%);
   }
 }
 
@@ -301,10 +307,10 @@ button:active:not(:disabled) {
 @keyframes wx-twinkle {
   0%,
   100% {
-    opacity: 0.15;
+    opacity: 0.25;
   }
   50% {
-    opacity: 0.9;
+    opacity: 1;
   }
 }
 
@@ -312,15 +318,15 @@ button:active:not(:disabled) {
 .wx-drop {
   position: absolute;
   top: -24px;
-  width: 1px;
-  height: 34px;
+  width: 1.5px;
+  height: 48px;
   border-radius: 9999px;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--wx-rain) 75%, transparent));
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--wx-rain) 85%, transparent));
   opacity: 0;
   animation: wx-rain-fall linear infinite;
 }
 .wx-backdrop[data-kind="drizzle"] .wx-drop {
-  height: 22px;
+  height: 30px;
 }
 @keyframes wx-rain-fall {
   0% {
@@ -329,10 +335,13 @@ button:active:not(:disabled) {
   }
   12%,
   85% {
-    opacity: 0.75;
+    opacity: 0.95;
+  }
+  55% {
+    transform: translate3d(-38px, 185px, 0) rotate(14deg);
   }
   100% {
-    transform: translate3d(-46px, 300px, 0) rotate(14deg);
+    transform: translate3d(-72px, 340px, 0) rotate(14deg);
     opacity: 0;
   }
 }
@@ -355,7 +364,7 @@ button:active:not(:disabled) {
   }
   10%,
   90% {
-    opacity: 0.9;
+    opacity: 1;
   }
   50% {
     transform: translate3d(var(--wx-sway, 12px), 150px, 0);
@@ -372,38 +381,139 @@ button:active:not(:disabled) {
   inset: 0;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--wx-storm) 22%, transparent),
+    color-mix(in srgb, var(--wx-storm) 30%, transparent),
     transparent 70%
   );
   opacity: 0;
-  animation: wx-flash 7s linear infinite;
+  animation: wx-flash 5s linear infinite;
 }
 @keyframes wx-flash {
   0%,
-  36%,
-  40%,
-  68%,
-  72%,
+  15%,
+  22%,
+  60%,
+  67%,
   100% {
     opacity: 0;
   }
-  37% {
+  16% {
+    opacity: 0.6;
+  }
+  18% {
+    opacity: 0.15;
+  }
+  20% {
     opacity: 0.5;
   }
-  38% {
+  61% {
+    opacity: 0.55;
+  }
+  63% {
     opacity: 0.1;
   }
-  39% {
-    opacity: 0.4;
+  65% {
+    opacity: 0.45;
   }
-  69% {
-    opacity: 0.5;
+}
+
+/* Rotating sun rays (clear/partly day), centred on the glow */
+.wx-rays {
+  position: absolute;
+  top: -110px;
+  right: -80px;
+  width: 300px;
+  height: 300px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--wx-sun) 22%, transparent) 0deg 7deg,
+    transparent 7deg 20deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  animation: wx-rays-spin 26s linear infinite;
+}
+.wx-backdrop[data-kind="partly-day"] .wx-rays {
+  opacity: 0.55;
+}
+@keyframes wx-rays-spin {
+  to {
+    transform: rotate(360deg);
   }
-  70% {
-    opacity: 0.08;
+}
+
+/* Occasional shooting star (clear/partly night) */
+.wx-shooting-star {
+  position: absolute;
+  top: 14%;
+  right: 16%;
+  width: 110px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--wx-moon) 95%, #fff),
+    transparent
+  );
+  opacity: 0;
+  animation: wx-shoot 9s linear infinite;
+}
+@keyframes wx-shoot {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(24deg);
   }
-  71% {
-    opacity: 0.35;
+  3% {
+    opacity: 1;
+  }
+  14%,
+  100% {
+    opacity: 0;
+    transform: translate(-280px, 150px) rotate(24deg);
+  }
+}
+
+/* Wind gusts sweeping through the rain (rain/storm) */
+.wx-gust {
+  position: absolute;
+  top: var(--wx-top, 30%);
+  width: 76px;
+  height: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--wx-rain) 70%, transparent),
+    transparent
+  );
+  opacity: 0;
+  animation: wx-gust-sweep linear infinite;
+}
+@keyframes wx-gust-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) rotate(-6deg);
+  }
+  18%,
+  82% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-340px, 26px, 0) rotate(-6deg);
+  }
+}
+
+/* Gentle float on the big current-condition icon in the header */
+.wx-hero-icon {
+  animation: wx-icon-float 3.2s ease-in-out infinite alternate;
+}
+@keyframes wx-icon-float {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(2.5px);
   }
 }
 
@@ -411,12 +521,16 @@ button:active:not(:disabled) {
   .wx-backdrop .wx-drop,
   .wx-backdrop .wx-flake,
   .wx-backdrop .wx-star,
-  .wx-backdrop .wx-flash {
+  .wx-backdrop .wx-flash,
+  .wx-backdrop .wx-rays,
+  .wx-backdrop .wx-shooting-star,
+  .wx-backdrop .wx-gust {
     display: none;
   }
   .wx-backdrop .wx-cloud,
   .wx-backdrop .wx-fog-band,
-  .wx-backdrop .wx-glow {
+  .wx-backdrop .wx-glow,
+  .wx-hero-icon {
     animation: none !important;
   }
 }

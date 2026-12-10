@@ -229,7 +229,7 @@ export function CityPage() {
           {current ? (
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex items-center gap-3">
-                <CurrentWeather size={40} aria-hidden className={wxColor} />
+                <CurrentWeather size={40} aria-hidden className={`${wxColor} wx-hero-icon`} />
                 <div className="text-5xl font-semibold tabular-nums tracking-tight">
                   {temp(current.temp_c)}
                 </div>
