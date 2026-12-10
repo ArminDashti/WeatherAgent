@@ -1,6 +1,6 @@
 # WeatherAgent
 
-Iran-focused weather WebUI + REST API. Dark+ and light themes (sidebar toggle, follows the OS by default), no auth, SQLite cache.
+Iran-focused weather WebUI + REST API. Dark+ and light themes (sidebar toggle, follows the OS by default), SQLite cache. No login required — every visitor gets an automatic guest account and their usage is accounted (see [Accounts & usage accounting](#accounts--usage-accounting)).
 
 ## Stack
 
@@ -52,6 +52,11 @@ docker compose up -d --build --force-recreate
 - WebUI: http://localhost:8781
 - API: http://localhost:8780/api/health
 
+Refresh cadence: the API calls every weather provider for all seeded cities
+every 15 minutes (`SYNC_INTERVAL_MINUTES=15`; air-quality extras refresh at
+the same cadence, `EXTRAS_TTL_MINUTES=15`), and open WebUI pages silently
+re-fetch from the API every 15 minutes. The first sync runs at startup.
+
 ## Run (local)
 
 ```bash
@@ -73,6 +78,7 @@ npm run dev
 - `/` — Iran map + current temps for important cities
 - `/forecast` — grid: City, Today, Tomorrow, Su/Mo…
 - `/cities/:slug` — city detail + per-provider consensus breakdown
+- `/account` — your (guest or registered) account and usage accounting
 
 ## API
 
@@ -81,6 +87,27 @@ npm run dev
 - `GET /api/forecast`
 - `GET /api/cities/{slug}`
 - `POST /api/sync`
+- `GET /api/auth/me`, `GET /api/account/usage` — current account + usage
+- `POST /api/auth/register` / `/api/auth/login` / `/api/auth/logout` — optional
+
+### Accounts & usage accounting
+
+Using the app never requires login. On the first API call the server creates
+a **guest account** for the caller (session cookie `wa_account`, also returned
+as the `X-Account-Token` response header for API clients, who can send it back
+as `Authorization: Bearer <token>`) and records every request in
+`usage_events` with a cost in units: cached reads = 1, city detail = 3,
+live location lookups = 5, a manual sync = 10.
+
+- The **Account** page (`/account`) shows any visitor their own totals
+  (today / last 7 days / all time), per-endpoint breakdown, and recent
+  activity.
+- Registering from that page **upgrades the same guest row**, so the usage
+  history carries over; signing in is optional and only adds cross-device
+  history.
+- Operators can get everyone’s totals (JSON) from
+  `GET /api/admin/accounts` with header `X-Admin-Token: $ACCOUNTING_ADMIN_TOKEN`;
+  the endpoint is disabled (404) while that env var is empty.
 
 ### Weather for any location
 

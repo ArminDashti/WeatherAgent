@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -162,39 +163,67 @@ async def fetch_forecast_batch(cities: list[dict]) -> dict:
     return {"results": results}
 
 
+async def _fetch_hourly_aqi(lat: float, lon: float, hours: int) -> dict[str, float | None]:
+    """European AQI keyed by Tehran-local time string; {} when CAMS is down.
+
+    The air-quality API has no ``forecast_hours``, so ask for whole days
+    covering [today 00:00, last requested hour] and join on the time string.
+    """
+    try:
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": "european_aqi",
+            "timezone": "Asia/Tehran",
+            "forecast_days": hours // 24 + 2,
+        }
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            r = await client.get(AIR_QUALITY_URL, params=params)
+            if r.status_code >= 400:
+                return {}
+            data = r.json()
+    except Exception:  # noqa: BLE001 — AQI is an extra; hourly must not fail on it
+        return {}
+    hourly = data.get("hourly") or {}
+    values = hourly.get("european_aqi") or []
+    return {t: values[i] for i, t in enumerate(hourly.get("time") or []) if i < len(values)}
+
+
 async def fetch_hourly(lat: float, lon: float, hours: int = 24) -> list[dict]:
-    """Next `hours` of hourly temp / weather / precip / wind for one point."""
+    """Next `hours` of hourly temp / feels-like / weather / precip / wind / UV / AQI."""
     params = {
         "latitude": lat,
         "longitude": lon,
-        "hourly": "temperature_2m,weather_code,precipitation,wind_speed_10m",
+        "hourly": (
+            "temperature_2m,apparent_temperature,weather_code,precipitation,"
+            "wind_speed_10m,uv_index,is_day"
+        ),
         "timezone": "Asia/Tehran",
         "forecast_hours": hours,
         "wind_speed_unit": "kmh",
     }
+    aqi_task = asyncio.create_task(_fetch_hourly_aqi(lat, lon, hours))
     async with httpx.AsyncClient(timeout=30.0) as client:
         r = await client.get(FORECAST_URL, params=params)
         r.raise_for_status()
         data = r.json()
+    aqi_by_time = await aqi_task
     hourly = data.get("hourly") or {}
     times = hourly.get("time") or []
     out: list[dict] = []
     for i, t in enumerate(times[:hours]):
+        is_day = _at(hourly.get("is_day") or [], i)
         out.append(
             {
                 "time": t,
-                "temp_c": (hourly.get("temperature_2m") or [None])[i]
-                if i < len(hourly.get("temperature_2m") or [])
-                else None,
-                "weather_code": (hourly.get("weather_code") or [None])[i]
-                if i < len(hourly.get("weather_code") or [])
-                else None,
-                "precip_mm": (hourly.get("precipitation") or [None])[i]
-                if i < len(hourly.get("precipitation") or [])
-                else None,
-                "wind_kmh": (hourly.get("wind_speed_10m") or [None])[i]
-                if i < len(hourly.get("wind_speed_10m") or [])
-                else None,
+                "temp_c": _at(hourly.get("temperature_2m") or [], i),
+                "feels_like_c": _at(hourly.get("apparent_temperature") or [], i),
+                "weather_code": _at(hourly.get("weather_code") or [], i),
+                "precip_mm": _at(hourly.get("precipitation") or [], i),
+                "wind_kmh": _at(hourly.get("wind_speed_10m") or [], i),
+                "uv_index": _at(hourly.get("uv_index") or [], i),
+                "aqi": aqi_by_time.get(t),
+                "is_day": bool(is_day) if is_day is not None else None,
             }
         )
     return out
