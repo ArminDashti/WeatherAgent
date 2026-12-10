@@ -4,7 +4,9 @@ import { AccountPage } from "./pages/AccountPage";
 import { MyAccountPage } from "./pages/MyAccountPage";
 import { CityPage } from "./pages/CityPage";
 import { ForecastPage } from "./pages/ForecastPage";
+import { HomePage } from "./pages/HomePage";
 import { MapPage } from "./pages/MapPage";
+import { PlacePage } from "./pages/PlacePage";
 
 export default function App() {
   const location = useLocation();
@@ -28,8 +30,10 @@ export default function App() {
     <>
       <Routes location={backgroundLocation}>
         <Route element={<Layout />}>
-          <Route index element={<MapPage />} />
+          <Route index element={<HomePage />} />
+          <Route path="map" element={<MapPage />} />
           <Route path="forecast" element={<ForecastPage />} />
+          <Route path="location" element={<PlacePage />} />
           <Route path="cities/:slug" element={<CityPage />} />
           <Route path="my-account" element={<MyAccountPage />} />
         </Route>
