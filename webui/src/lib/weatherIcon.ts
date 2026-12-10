@@ -18,6 +18,32 @@ export type WeatherGlyph = {
   className: string;
 };
 
+export type WeatherKind =
+  | "clear-day"
+  | "clear-night"
+  | "partly-day"
+  | "partly-night"
+  | "cloudy"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "snow"
+  | "storm";
+
+/** Coarse condition family for the weather-driven header animation (WeatherBackdrop). Mirrors `weatherGlyph`'s code ranges. */
+export function weatherKind(code: number | null | undefined, isDay?: boolean | null): WeatherKind {
+  const night = isDay === false;
+  if (code == null) return "cloudy";
+  if (code === 0 || code === 1) return night ? "clear-night" : "clear-day";
+  if (code === 2) return night ? "partly-night" : "partly-day";
+  if (code === 45 || code === 48) return "fog";
+  if (code >= 51 && code <= 57) return "drizzle";
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 95 && code <= 99) return "storm";
+  return "cloudy";
+}
+
 /**
  * Map Open-Meteo / WMO weather_code to a colored Lucide glyph.
  * At night (`isDay === false`) clear skies get a half-moon and partly

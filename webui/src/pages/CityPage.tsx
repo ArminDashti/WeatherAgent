@@ -28,6 +28,7 @@ import {
   Wind,
 } from "lucide-react";
 import { toast } from "sonner";
+import { WeatherBackdrop } from "../components/WeatherBackdrop";
 import { api, REFRESH_INTERVAL_MS, type CityDetail } from "../lib/api";
 import { aqiLabel, range, temp } from "../lib/format";
 import { weatherGlyph } from "../lib/weatherIcon";
@@ -214,8 +215,9 @@ export function CityPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", bounce: 0, duration: 0.4 }}
     >
-      <header className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--bg-chrome)] p-4 sm:p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="relative mb-3 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-chrome)] p-4 sm:p-5">
+        <WeatherBackdrop code={current?.weather_code} isDay={current?.is_day} />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{city.name_en}</h1>
             {city.name_fa ? (
