@@ -219,9 +219,72 @@ export type ApiKeySummary = {
 /** Full key is returned only once, at creation. */
 export type CreatedApiKey = ApiKeySummary & { api_key: string };
 
+/** One geocoding hit from `/api/location/search` (any place, worldwide). */
+export type PlaceHit = {
+  name: string | null;
+  admin1: string | null;
+  country: string | null;
+  lat: number;
+  lon: number;
+  population?: number | null;
+  timezone?: string | null;
+};
+
+/** Weather for an arbitrary point from `/api/location` (see `location.py`). */
+export type LocationWeather = {
+  location: {
+    lat: number;
+    lon: number;
+    name: string | null;
+    admin1: string | null;
+    country: string | null;
+    timezone?: string | null;
+    nearest_city: { slug: string; name_en: string; distance_km: number } | null;
+    matched_city: boolean;
+  };
+  current: {
+    temp_c: number | null;
+    feels_like_c?: number | null;
+    humidity?: number | null;
+    wind_kmh?: number | null;
+    wind_compass?: string | null;
+    uv_index?: number | null;
+    uv_label?: string | null;
+    weather_code: number | null;
+    label_en: string;
+  } | null;
+  sun: { sunrise: string | null; sunset: string | null };
+  air_quality: { aqi: number | null; pm25?: number | null; category: string | null } | null;
+  hourly: {
+    time: string;
+    temp_c: number | null;
+    weather_code: number | null;
+    label_en: string;
+    is_day?: boolean | null;
+  }[];
+  daily: {
+    date: string;
+    weather_code: number | null;
+    temp_max_c: number | null;
+    temp_min_c: number | null;
+    precip_mm?: number | null;
+    label_en: string;
+  }[];
+  highlights: string[];
+  summary: string | null;
+  generated_at?: string;
+  cached?: boolean;
+};
+
 export const api = {
   health: () => get<{ ok: boolean; cities: number; last_sync: string | null }>("/api/health"),
   cities: () => get<{ cities: CitySummary[] }>("/api/cities"),
+  searchPlaces: (q: string, count = 10) =>
+    get<{ query: string; results: PlaceHit[] }>(
+      `/api/location/search?q=${encodeURIComponent(q)}&count=${count}`,
+    ),
+  location: (lat: number, lon: number) =>
+    get<LocationWeather>(`/api/location?lat=${lat}&lon=${lon}`),
   forecast: () => get<ForecastResponse>("/api/forecast"),
   city: (slug: string) => get<CityDetail>(`/api/cities/${slug}`),
   usage: () => get<AccountResponse>("/api/account/usage"),
