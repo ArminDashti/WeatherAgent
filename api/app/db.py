@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS daily_forecast (
   temp_max_c REAL,
   temp_min_c REAL,
   precip_mm REAL,
+  precip_probability_pct REAL,
   PRIMARY KEY (city_id, date)
 );
 
@@ -164,6 +165,7 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         _drop_name_fa_if_present(conn)
         _ensure_column(conn, "city_extras", "aqi_updated_at", "TEXT")
+        _ensure_column(conn, "daily_forecast", "precip_probability_pct", "REAL")
         _ensure_column(conn, "users", "first_name", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "users", "last_name", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "users", "is_admin", "INTEGER NOT NULL DEFAULT 0")

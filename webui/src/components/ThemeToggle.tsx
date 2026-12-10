@@ -14,14 +14,6 @@ export function ThemeToggle({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="border-t border-[var(--border)] p-2">
       <div
-        className={clsx(
-          "text-[11px] font-medium tracking-wide text-[var(--fg-muted)] uppercase",
-          collapsed ? "sr-only" : "px-1 pb-1.5",
-        )}
-      >
-        Theme
-      </div>
-      <div
         role="group"
         aria-label="Theme"
         className={clsx(
@@ -37,7 +29,7 @@ export function ThemeToggle({ collapsed }: { collapsed: boolean }) {
               type="button"
               aria-pressed={active}
               aria-label={`${label} theme`}
-              title={collapsed ? `${label} theme` : undefined}
+              title={`${label} theme`}
               onClick={() => setTheme(value)}
               className={clsx(
                 "inline-flex h-9 items-center justify-center gap-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors duration-150",
@@ -48,7 +40,6 @@ export function ThemeToggle({ collapsed }: { collapsed: boolean }) {
               )}
             >
               <Icon size={14} aria-hidden className="shrink-0" />
-              {!collapsed && <span>{label}</span>}
             </button>
           );
         })}

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import clsx from "clsx";
+import { PrecipChance } from "../components/PrecipChance";
 import { WeatherBackdrop } from "../components/WeatherBackdrop";
 import {
   api,
@@ -737,6 +738,11 @@ export function HomePage() {
                         <Thermometer size={12} aria-hidden className="text-[var(--wx-temp)]" />
                         {temp(city.feels_like_c)}
                       </span>
+                      <PrecipChance
+                        pct={city.today_precip_probability_pct}
+                        code={city.weather_code}
+                        className="text-xs"
+                      />
                     </div>
                   </Link>
                   <button

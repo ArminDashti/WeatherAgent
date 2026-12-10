@@ -151,8 +151,8 @@ export function Layout() {
           ))}
         </nav>
 
-        <ThemeToggle collapsed={collapsed} />
         <AccountEntry collapsed={collapsed} />
+        <ThemeToggle collapsed={collapsed} />
       </aside>
 
       <main className="min-h-0 min-w-0 flex-1 overflow-auto">

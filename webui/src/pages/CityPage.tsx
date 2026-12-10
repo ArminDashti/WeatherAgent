@@ -28,6 +28,7 @@ import {
   Wind,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PrecipChance } from "../components/PrecipChance";
 import { WeatherBackdrop } from "../components/WeatherBackdrop";
 import { api, REFRESH_INTERVAL_MS, type CityDetail } from "../lib/api";
 import { aqiLabel, range, temp } from "../lib/format";
@@ -105,6 +106,7 @@ export function CityPage() {
         feelsLike: h.feels_like_c,
         uv: h.uv_index,
         aqi: h.aqi,
+        precipChance: h.precip_probability_pct ?? null,
         isDay: h.is_day,
         weatherCode: h.weather_code,
       })),
@@ -224,39 +226,68 @@ export function CityPage() {
           aqi={extras.aqi}
           visibilityKm={extras.visibility_km}
         />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{city.name_en}</h1>
-            {city.name_fa ? (
-              <p className="fa mt-0.5 text-base text-[var(--fg-muted)]" dir="rtl">
-                {city.name_fa}
-              </p>
-            ) : null}
-          </div>
-          {current ? (
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="flex items-center gap-3">
-                <CurrentWeather size={40} aria-hidden className={`${wxColor} wx-hero-icon`} />
-                <div className="text-5xl font-semibold tabular-nums tracking-tight">
-                  {temp(current.temp_c)}
-                </div>
-              </div>
-              <div className="pb-1">
-                <div className="text-sm font-medium">{current.label_en}</div>
-                {current.label_fa ? (
-                  <div className="fa text-sm text-[var(--fg-muted)]" dir="rtl">
-                    {current.label_fa}
+        <div className="relative flex flex-col gap-4">
+          <div className="flex flex-wrap items-start">
+            <motion.div
+              className="max-w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 shadow-sm"
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.45 }}
+            >
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{city.name_en}</h1>
+              {city.name_fa ? (
+                <p className="fa mt-0.5 text-base text-[var(--fg-muted)]" dir="rtl">
+                  {city.name_fa}
+                </p>
+              ) : null}
+            </motion.div>
+            {current ? (
+              <motion.div
+                className="relative z-10 -mt-5 ml-8 flex max-w-[calc(100%-2rem)] min-w-0 flex-wrap items-end gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 shadow-md sm:-ml-6 sm:mt-10 sm:max-w-none"
+                initial={{ opacity: 0, x: 16, y: 8 }}
+                animate={{ opacity: 1, x: 0, y: 0 }}
+                transition={{ type: "spring", bounce: 0.25, duration: 0.5, delay: 0.08 }}
+                whileHover={{ y: -2 }}
+              >
+                <div className="flex items-center gap-3">
+                  <CurrentWeather size={40} aria-hidden className={`${wxColor} wx-hero-icon`} />
+                  <div className="text-5xl font-semibold tabular-nums tracking-tight">
+                    {temp(current.temp_c)}
                   </div>
-                ) : null}
-                <div className="mt-0.5 flex items-center gap-1 text-xs text-[var(--fg-muted)]">
-                  <Thermometer size={12} aria-hidden className="text-[var(--wx-temp)]" />
-                  Feels like {temp(current.feels_like_c)}
                 </div>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-[var(--fg-muted)]">No current observation</p>
-          )}
+                <div className="pb-1">
+                  <div className="text-sm font-medium">{current.label_en}</div>
+                  {current.label_fa ? (
+                    <div className="fa text-sm text-[var(--fg-muted)]" dir="rtl">
+                      {current.label_fa}
+                    </div>
+                  ) : null}
+                  <div className="mt-0.5 flex items-center gap-1 text-xs text-[var(--fg-muted)]">
+                    <Thermometer size={12} aria-hidden className="text-[var(--wx-temp)]" />
+                    Feels like {temp(current.feels_like_c)}
+                  </div>
+                  {daily[0]?.precip_probability_pct != null ? (
+                    <div className="mt-0.5 flex items-center gap-1 text-xs text-[var(--fg-muted)]">
+                      <PrecipChance
+                        pct={daily[0].precip_probability_pct}
+                        code={daily[0].weather_code}
+                      />
+                      <span>chance of precipitation today</span>
+                    </div>
+                  ) : null}
+                </div>
+              </motion.div>
+            ) : (
+              <motion.p
+                className="ml-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg-muted)] shadow-sm"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.45, delay: 0.08 }}
+              >
+                No current observation
+              </motion.p>
+            )}
+          </div>
         </div>
       </header>
 
@@ -305,6 +336,7 @@ export function CityPage() {
                 <span className="text-[var(--fg-muted)]">{h.time.slice(11, 16)}</span>
                 <HourWeather size={16} aria-hidden className={hourColor} />
                 <span className="tabular-nums font-semibold">{temp(h.temp_c)}</span>
+                <PrecipChance pct={h.precip_probability_pct} code={h.weather_code} className="text-[10px] text-[var(--fg-muted)]" />
               </div>
             );
           })}
@@ -364,6 +396,11 @@ export function CityPage() {
                   <DayWeather size={14} aria-hidden className={dayColor} />
                   {range(d.temp_max_c, d.temp_min_c)}
                 </span>
+                <PrecipChance
+                  pct={d.precip_probability_pct}
+                  code={d.weather_code}
+                  className="w-12 shrink-0 text-xs text-[var(--fg-muted)]"
+                />
                 <span className="truncate text-xs text-[var(--fg-muted)]">{d.label_en}</span>
               </div>
             );
@@ -450,6 +487,7 @@ type HourlyPoint = {
   feelsLike?: number | null;
   uv?: number | null;
   aqi?: number | null;
+  precipChance?: number | null;
   isDay?: boolean | null;
   weatherCode?: number | null;
 };
@@ -491,6 +529,12 @@ function HourlyTooltip({
       iconClass: "text-[var(--wx-aqi)]",
       label: "Air quality",
       value: p.aqi != null ? `${Math.round(p.aqi)} · ${aqiLabel(p.aqi)}` : "—",
+    },
+    {
+      icon: Droplets,
+      iconClass: "text-[var(--wx-rain)]",
+      label: "Rain / snow chance",
+      value: p.precipChance != null ? `${Math.round(p.precipChance)}%` : "—",
     },
   ];
   return (
