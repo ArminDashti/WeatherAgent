@@ -1,15 +1,88 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
-import { CalendarDays, CloudSun, KeyRound, Map, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { CalendarDays, CloudSun, Map, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import clsx from "clsx";
 import { ThemeToggle } from "./ThemeToggle";
+import { api, type Account } from "../lib/api";
 
 const nav = [
   { to: "/", label: "Map", icon: Map, end: true, color: "text-[var(--wx-rain)]" },
   { to: "/forecast", label: "Forecast", icon: CalendarDays, color: "text-[var(--wx-partly)]" },
-  { to: "/account", label: "Account", icon: UserRound, color: "text-[var(--wx-sun)]" },
-  { to: "/my-account", label: "My account", icon: KeyRound, color: "text-[var(--wx-partly)]" },
 ];
+
+function initialsOf(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+/** Lowest sidebar entry: "Sign in" for guests, avatar + name for signed-in users. */
+function AccountEntry({ collapsed }: { collapsed: boolean }) {
+  const { pathname } = useLocation();
+  const [account, setAccount] = useState<Account | null>(null);
+
+  // Refetch on navigation so sign-in/sign-out (which navigate) update the entry.
+  useEffect(() => {
+    let alive = true;
+    api
+      .me()
+      .then((res) => {
+        if (alive) setAccount(res.account);
+      })
+      .catch(() => {
+        if (alive) setAccount(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
+  const signedIn = account?.kind === "user";
+  const name =
+    [account?.first_name, account?.last_name].filter(Boolean).join(" ").trim() ||
+    account?.display_name ||
+    account?.email ||
+    "";
+  const label = signedIn ? name || "My account" : "Sign in";
+
+  return (
+    <div className="border-t border-[var(--border)] p-2">
+      <NavLink
+        to={signedIn ? "/my-account" : "/account"}
+        aria-label={signedIn ? `My account — ${label}` : "Sign in"}
+        title={collapsed ? label : undefined}
+        className={({ isActive }) =>
+          clsx(
+            "flex h-11 items-center gap-3 rounded-lg px-2 text-sm transition-colors duration-150",
+            isActive
+              ? "bg-[var(--bg)] text-[var(--fg)]"
+              : "text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)]",
+          )
+        }
+      >
+        {signedIn ? (
+          <span
+            aria-hidden
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wx-partly)] text-xs font-semibold text-white"
+          >
+            {initialsOf(label)}
+          </span>
+        ) : (
+          <span
+            aria-hidden
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)]"
+          >
+            <UserRound size={16} className="text-[var(--wx-sun)]" />
+          </span>
+        )}
+        {!collapsed && <span className="min-w-0 flex-1 truncate font-medium">{label}</span>}
+      </NavLink>
+    </div>
+  );
+}
 
 export function Layout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -64,6 +137,7 @@ export function Layout() {
         </nav>
 
         <ThemeToggle collapsed={collapsed} />
+        <AccountEntry collapsed={collapsed} />
       </aside>
 
       <main className="min-h-0 min-w-0 flex-1 overflow-auto">
