@@ -78,7 +78,7 @@ npm run dev
 - `/` — Iran map + current temps for important cities
 - `/forecast` — grid: City, Today, Tomorrow, Su/Mo…
 - `/cities/:slug` — city detail + per-provider consensus breakdown
-- `/account` — sign in / sign up only (optional; guests keep browsing)
+- `/account` — sign in / sign up modal dialog over the current page (optional; guests keep browsing)
 - `/my-account` — signed-in user's area: profile, API keys, usage accounting
 
 ## API
@@ -101,11 +101,14 @@ as `Authorization: Bearer <token>`) and records every request in
 `usage_events` with a cost in units: cached reads = 1, city detail = 3,
 live location lookups = 5, a manual sync = 10.
 
-- The **Account** page (`/account`) is just sign-in / sign-up. A signed-in
+- Sign-in / sign-up (`/account`) is a **modal dialog** opened over the
+  current page from the sidebar-bottom entry (visiting `/account` directly
+  opens it over the map; closing it returns to the page behind). A signed-in
   user's profile, totals (today / last 7 days / all time), per-endpoint
   breakdown, recent activity and **API keys** live on **My account**
   (`/my-account`, via the sidebar-bottom entry: "Sign in" for guests, avatar
-  + first/last name for signed-in users); guests are redirected to `/account`.
+  + first/last name for signed-in users); guests opening `/my-account` get
+  the sign-in modal.
 - Registering **upgrades the same guest row**, so the usage history carries
   over; signing in is optional and only adds cross-device history.
 - API keys (`wa_…`) are minted per registered user from My account, shown
