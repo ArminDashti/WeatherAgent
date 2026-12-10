@@ -78,8 +78,9 @@ button:active:not(:disabled) {
 }
 
 /* Free OSM tiles → dark look without Carto/Stadia API keys. Markers stay in marker-pane.
-   Light theme keeps the tiles as-is. */
-.dark .leaflet-tile-pane {
+   Scoped to the map's own theme class (src/pages/MapPage.tsx), not the app theme:
+   the user can pick a light or dark map independently. Light keeps tiles as-is. */
+.wa-map-dark .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(1.2) contrast(0.9) saturate(0.65);
 }
 
@@ -517,7 +518,7 @@ button:active:not(:disabled) {
   }
 }
 
-/* --- Scene layer: ground/road, trees, leaves, car (day & night) --- */
+/* --- Scene layer: frosty ground edge, trees, leaves (day & night) --- */
 
 /* Polluted air: drifting smog veil + hazy sun, dimmed sky */
 .wx-smog {
@@ -586,25 +587,6 @@ button:active:not(:disabled) {
   height: 6px;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-snow) 75%, #fff), transparent);
   opacity: 0;
-}
-.wx-ground::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 7px;
-  height: 3px;
-  background: repeating-linear-gradient(
-    to right,
-    color-mix(in srgb, var(--fg) 28%, transparent) 0 22px,
-    transparent 22px 48px
-  );
-  animation: wx-road-dash 0.7s linear infinite;
-}
-@keyframes wx-road-dash {
-  to {
-    background-position-x: -48px;
-  }
 }
 .wx-backdrop[data-precip="snow"] .wx-ground::before,
 .wx-backdrop[data-precip="mix"] .wx-ground::before,
@@ -795,154 +777,6 @@ button:active:not(:disabled) {
   }
 }
 
-/* The car: drives across the header, bobbing, wheels spinning */
-.wx-car-wrap {
-  position: absolute;
-  left: 0;
-  bottom: 14px;
-  width: 154px;
-  animation: wx-drive 24s linear infinite;
-}
-@keyframes wx-drive {
-  from {
-    transform: translateX(-180px);
-  }
-  to {
-    transform: translateX(112vw);
-  }
-}
-.wx-car-bob {
-  display: block;
-  animation: wx-car-bob 0.55s ease-in-out infinite alternate;
-}
-@keyframes wx-car-bob {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-1.6px);
-  }
-}
-.wx-car-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.wx-car-body {
-  fill: color-mix(in srgb, var(--primary) 78%, var(--fg) 22%);
-}
-.wx-car-glass {
-  fill: color-mix(in srgb, var(--wx-rain) 55%, #fff 10%);
-  opacity: 0.9;
-}
-.wx-car-frost {
-  fill: #fff;
-  opacity: 0;
-}
-.wx-backdrop[data-freeze="true"] .wx-car-frost,
-.wx-backdrop[data-precip="snow"] .wx-car-frost,
-.wx-backdrop[data-precip="mix"] .wx-car-frost {
-  opacity: 0.85;
-}
-.wx-car-line {
-  stroke: color-mix(in srgb, var(--fg) 35%, transparent);
-  stroke-width: 1.5;
-  fill: none;
-}
-.wx-car-line-fill {
-  fill: color-mix(in srgb, var(--fg) 35%, transparent);
-}
-.wx-car-light {
-  fill: var(--wx-sun);
-}
-.wx-car-tail {
-  fill: var(--danger);
-}
-.wx-tire {
-  fill: #17181a;
-  stroke: color-mix(in srgb, var(--fg) 45%, transparent);
-  stroke-width: 1.5;
-}
-.wx-wheel-spin {
-  animation: wx-wheel-spin 0.55s linear infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.wx-spoke {
-  stroke: color-mix(in srgb, var(--fg) 70%, transparent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-.wx-hub {
-  fill: color-mix(in srgb, var(--fg) 75%, transparent);
-}
-@keyframes wx-wheel-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* Headlight beam at night */
-.wx-beam {
-  fill: color-mix(in srgb, var(--wx-sun) 40%, transparent);
-  opacity: 0;
-  filter: blur(1.5px);
-}
-.wx-backdrop[data-night="true"] .wx-beam {
-  opacity: 0.55;
-}
-/* Windshield wiper sweep in rain / mix */
-.wx-wiper {
-  stroke: #101214;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: 100% 100%;
-}
-.wx-backdrop[data-precip="rain"] .wx-wiper,
-.wx-backdrop[data-precip="mix"] .wx-wiper {
-  opacity: 1;
-  animation: wx-wiper 0.85s ease-in-out infinite alternate;
-}
-@keyframes wx-wiper {
-  from {
-    transform: rotate(-16deg);
-  }
-  to {
-    transform: rotate(30deg);
-  }
-}
-/* Exhaust puffs in the cold */
-.wx-puff {
-  fill: color-mix(in srgb, var(--fg) 38%, transparent);
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.wx-puff-b {
-  animation-delay: -0.9s;
-}
-.wx-puff-c {
-  animation-delay: -1.7s;
-}
-.wx-backdrop[data-freeze="true"] .wx-puff {
-  animation: wx-puff 2.6s linear infinite;
-}
-@keyframes wx-puff {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.5);
-  }
-  25% {
-    opacity: 0.6;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-26px, -12px) scale(1.6);
-  }
-}
-
 /* Frost vignette + sparkles (freeze) */
 .wx-frost {
   position: absolute;
@@ -980,13 +814,7 @@ button:active:not(:disabled) {
   .wx-backdrop .wx-glow,
   .wx-backdrop .wx-smog,
   .wx-backdrop .wx-tree,
-  .wx-backdrop .wx-car-wrap,
-  .wx-backdrop .wx-car-bob,
-  .wx-backdrop .wx-wheel-spin,
-  .wx-backdrop .wx-wiper,
-  .wx-backdrop .wx-puff,
   .wx-backdrop .wx-ice-shine,
-  .wx-backdrop .wx-ground::after,
   .wx-hero-icon {
     animation: none !important;
   }

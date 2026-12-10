@@ -22,7 +22,7 @@ function particleStyle(i: number, salt: number, minDur: number, maxDur: number):
  * Animated weather scene for the city header: sky effects keyed by the
  * current condition (see `weatherKind`) plus day/night variants of
  * pollution, rain, snow, fog, wind, rain+snow mix, and freeze — with
- * trees, drifting leaves, and a driving car. Pure CSS in index.css
+ * trees and drifting leaves along a frosty ground edge. Pure CSS in index.css
  * (`.wx-*`), driven by data-* attributes on the root; decorative only.
  */
 export function WeatherBackdrop({
@@ -150,12 +150,6 @@ export function WeatherBackdrop({
         <span className="wx-ice-shine" />
       </span>
 
-      <span className="wx-car-wrap">
-        <span className="wx-car-bob">
-          <CarSvg />
-        </span>
-      </span>
-
       {freeze ? (
         <>
           <span className="wx-frost" />
@@ -196,42 +190,6 @@ function RoundTree() {
       <ellipse className="wx-tree-snow" cx="35" cy="10" rx="11" ry="4.5" />
       <ellipse className="wx-tree-snow" cx="19" cy="29" rx="7" ry="3" />
       <ellipse className="wx-tree-snow" cx="51" cy="29" rx="7" ry="3" />
-    </svg>
-  );
-}
-
-function Wheel({ cx }: { cx: number }) {
-  return (
-    <g transform={`translate(${cx} 50)`}>
-      <circle className="wx-tire" r="11" />
-      <g className="wx-wheel-spin">
-        <path className="wx-spoke" d="M-7 0 H7 M0 -7 V7 M-5 -5 L5 5" />
-      </g>
-      <circle className="wx-hub" r="3.2" />
-    </g>
-  );
-}
-
-function CarSvg() {
-  return (
-    <svg className="wx-car-svg" viewBox="0 0 160 64" aria-hidden="true">
-      <polygon className="wx-beam" points="152,36 202,27 202,57 152,44" />
-      <circle className="wx-puff wx-puff-a" cx="3" cy="49" r="4" />
-      <circle className="wx-puff wx-puff-b" cx="1" cy="46" r="3" />
-      <circle className="wx-puff wx-puff-c" cx="5" cy="53" r="2.6" />
-      <path
-        className="wx-car-body"
-        d="M6 47 L10 36 Q12 29 24 27 L46 24 Q56 12 72 10 L96 10 Q111 11 121 23 L139 27 Q153 29 155 38 L155 47 Q155 52 149 52 L136.5 52 A15.5 15.5 0 0 1 105.5 52 L58.5 52 A15.5 15.5 0 0 1 27.5 52 L12 52 Q6 52 6 47 Z"
-      />
-      <path className="wx-car-glass" d="M52 22 Q60 13 72 12.5 L83 12.5 L83 22 Z M87 12.5 L96 12.5 Q107 13.5 115 22 L87 22 Z" />
-      <path className="wx-car-frost" d="M58 13 Q75 7 100 12 L103 15.5 Q78 10 60 16 Z" />
-      <path className="wx-wiper" d="M108 22 L100 12" />
-      <path className="wx-car-line" d="M84 24 V50" />
-      <rect className="wx-car-line-fill" x="88" y="27" width="7" height="2" rx="1" />
-      <ellipse className="wx-car-light" cx="150" cy="38" rx="4.5" ry="3" />
-      <rect className="wx-car-tail" x="6" y="35" width="5" height="4.5" rx="2" />
-      <Wheel cx={43} />
-      <Wheel cx={121} />
     </svg>
   );
 }

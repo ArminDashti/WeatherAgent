@@ -4,6 +4,7 @@ import L from "leaflet";
 import { useNavigate } from "react-router-dom";
 import type { CitySummary } from "../lib/api";
 import { temp } from "../lib/format";
+import type { ResolvedTheme } from "../lib/theme";
 
 const IRAN_CENTER: [number, number] = [32.4, 53.7];
 const IRAN_BOUNDS = L.latLngBounds([24.5, 43.5], [40.0, 64.0]);
@@ -28,11 +29,13 @@ function markerIcon(city: CitySummary) {
   });
 }
 
-export function IranMap({ cities }: { cities: CitySummary[] }) {
+export function IranMap({ cities, theme }: { cities: CitySummary[]; theme: ResolvedTheme }) {
   const navigate = useNavigate();
   const icons = useMemo(() => cities.map((c) => ({ city: c, icon: markerIcon(c) })), [cities]);
 
+  // Theme class on a wrapper, not MapContainer: react-leaflet applies its className only on mount.
   return (
+    <div className={`h-full w-full ${theme === "dark" ? "wa-map-dark" : "wa-map-light"}`}>
     <MapContainer
       center={IRAN_CENTER}
       zoom={5}
@@ -58,5 +61,6 @@ export function IranMap({ cities }: { cities: CitySummary[] }) {
         />
       ))}
     </MapContainer>
+    </div>
   );
 }
