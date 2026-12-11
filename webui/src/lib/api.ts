@@ -75,6 +75,8 @@ export type CitySummary = {
   weather_updated_at: string | null;
   /** Chance of precipitation today, % (0–100), from the daily forecast. */
   today_precip_probability_pct?: number | null;
+  /** Daytime at the city right now (from stored sunrise/sunset); null if unknown. */
+  is_day?: boolean | null;
 };
 
 export type DayCell = {
@@ -257,6 +259,7 @@ export type LocationWeather = {
     uv_label?: string | null;
     weather_code: number | null;
     label_en: string;
+    is_day?: boolean | null;
   } | null;
   sun: { sunrise: string | null; sunset: string | null };
   air_quality: { aqi: number | null; pm25?: number | null; category: string | null } | null;

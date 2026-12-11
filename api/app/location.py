@@ -260,6 +260,9 @@ async def get_location_weather(
             "wind_compass": compass(raw_current.get("wind_dir")),
             "uv_index": uv,
             "uv_label": uv_label(uv),
+            # First hourly slot is the current hour (same convention as
+            # city_detail) — drives the header's day/night sky.
+            "is_day": hourly[0].get("is_day") if hourly else None,
         }
 
     nearest = nearest_city(lat, lon)

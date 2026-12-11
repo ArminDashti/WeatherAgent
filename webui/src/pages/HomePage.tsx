@@ -329,6 +329,7 @@ export function HomePage() {
           {featured ? (
             <WeatherBackdrop
               code={featured.weather_code}
+              isDay={featured.is_day}
               tempC={featured.temp_c}
               windKmh={featured.wind_kmh}
             />
