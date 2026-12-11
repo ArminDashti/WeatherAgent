@@ -209,6 +209,7 @@ export function PlacePage() {
       <header className="relative mt-3 mb-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-chrome)] p-4 sm:p-5">
         <WeatherBackdrop
           code={current?.weather_code}
+          isDay={current?.is_day}
           tempC={current?.temp_c}
           windKmh={current?.wind_kmh}
           aqi={airQuality?.aqi}

@@ -170,20 +170,31 @@ def list_cities():
             """
             SELECT c.*, w.temp_c, w.feels_like_c, w.weather_code, w.humidity,
                    w.wind_kmh, w.wind_dir, w.updated_at AS weather_updated_at,
-                   d.precip_probability_pct AS today_precip_probability_pct
+                   d.precip_probability_pct AS today_precip_probability_pct,
+                   e.sunrise, e.sunset
             FROM cities c
             LEFT JOIN current_weather w ON w.city_id = c.id
             LEFT JOIN daily_forecast d ON d.city_id = c.id AND d.date = ?
+            LEFT JOIN city_extras e ON e.city_id = c.id
             WHERE c.important = 1
             ORDER BY c.name_en
             """,
             (today,),
         ).fetchall()
+    # Day/night from the stored sunrise/sunset window (Tehran-local), same
+    # fallback city_detail uses — the home hero backdrop needs it per city.
+    now_hm = datetime.now(TEHRAN).strftime("%H:%M")
     out = []
     for r in rows:
         d = dict(r)
         code = d.get("weather_code")
         d["label_en"] = label(code)
+        sunrise, sunset = d.pop("sunrise", None), d.pop("sunset", None)
+        d["is_day"] = (
+            sunrise[11:16] <= now_hm < sunset[11:16]
+            if sunrise and sunset and len(sunrise) >= 16 and len(sunset) >= 16
+            else None
+        )
         out.append(d)
     return {"cities": out}
 

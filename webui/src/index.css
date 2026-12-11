@@ -147,26 +147,118 @@ button:active:not(:disabled) {
   pointer-events: none;
 }
 
+/* Sky: a full painted gradient per kind × day/night (--sky1 top → --sky3
+   horizon). Day must read as daylight and night as night in both app
+   themes, so these are scenic colours, not theme variables. */
+.wx-backdrop {
+  --sky1: #2f83d6;
+  --sky2: #74b2ea;
+  --sky3: #d9efff;
+  background: linear-gradient(to bottom, var(--sky1), var(--sky2) 55%, var(--sky3));
+}
+.wx-backdrop[data-kind="partly-day"] {
+  --sky1: #4996da;
+  --sky2: #8fc1ee;
+  --sky3: #e4f2fd;
+}
 .wx-backdrop[data-kind="cloudy"] {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-cloud) 18%, transparent), transparent 70%);
+  --sky1: #87a3ba;
+  --sky2: #b3c5d4;
+  --sky3: #dde7ee;
 }
 .wx-backdrop[data-kind="fog"] {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-fog) 16%, transparent), transparent 75%);
+  --sky1: #9db4bc;
+  --sky2: #c3d2d4;
+  --sky3: #e8efec;
 }
 .wx-backdrop[data-kind="drizzle"],
 .wx-backdrop[data-kind="rain"] {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--wx-rain) 16%, transparent), transparent 60%);
+  --sky1: #637e97;
+  --sky2: #8ba2b6;
+  --sky3: #bdcedb;
 }
 .wx-backdrop[data-kind="snow"] {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--wx-snow) 16%, transparent), transparent 70%);
+  --sky1: #9dc0dd;
+  --sky2: #cfe5f4;
+  --sky3: #f4fafd;
 }
 .wx-backdrop[data-kind="storm"] {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--wx-storm) 14%, transparent),
-    color-mix(in srgb, var(--wx-rain) 20%, transparent) 55%,
-    transparent 85%
-  );
+  --sky1: #46596e;
+  --sky2: #697d92;
+  --sky3: #93a5b5;
+}
+/* Night skies (data-night is true whenever isDay === false, any kind) */
+.wx-backdrop[data-night="true"] {
+  --sky1: #050a20;
+  --sky2: #101c42;
+  --sky3: #27356b;
+}
+.wx-backdrop[data-night="true"][data-kind="partly-night"] {
+  --sky1: #081026;
+  --sky2: #17254e;
+  --sky3: #30406e;
+}
+.wx-backdrop[data-night="true"][data-kind="cloudy"] {
+  --sky1: #0a1226;
+  --sky2: #182746;
+  --sky3: #2a395f;
+}
+.wx-backdrop[data-night="true"][data-kind="fog"] {
+  --sky1: #0d1626;
+  --sky2: #1d2c46;
+  --sky3: #324360;
+}
+.wx-backdrop[data-night="true"][data-kind="drizzle"],
+.wx-backdrop[data-night="true"][data-kind="rain"] {
+  --sky1: #0a1322;
+  --sky2: #17263e;
+  --sky3: #283c5c;
+}
+.wx-backdrop[data-night="true"][data-kind="snow"] {
+  --sky1: #0d1830;
+  --sky2: #213354;
+  --sky3: #3a4f78;
+}
+.wx-backdrop[data-night="true"][data-kind="storm"] {
+  --sky1: #070d1d;
+  --sky2: #131f38;
+  --sky3: #22304f;
+}
+/* Polluted day: keep the blue sky, warm only the dusty horizon (see .wx-smog). */
+.wx-backdrop[data-pollution="true"][data-night="false"] {
+  --sky3: #f0dcb4;
+}
+
+/* Sun / moon discs (clean day / starry night; pollution swaps in its hazy disc) */
+.wx-sun-orb {
+  position: absolute;
+  top: 14px;
+  right: 44px;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 40%, #fffbe8, #ffe27a 55%, #ffc93c);
+  box-shadow: 0 0 32px 10px color-mix(in srgb, var(--wx-sun) 55%, transparent);
+}
+.wx-backdrop[data-kind="partly-day"] .wx-sun-orb {
+  opacity: 0.8;
+}
+.wx-moon-disc {
+  position: absolute;
+  top: 16px;
+  right: 52px;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 38% 38%, #ffffff, #d9e4f2 60%, #aebfd8);
+  box-shadow: 0 0 24px 6px color-mix(in srgb, var(--wx-moon) 50%, transparent);
+}
+.wx-moon-disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 70% 64%, transparent 52%, rgba(120, 140, 170, 0.35));
 }
 
 /* Sun / moon glow */
@@ -243,6 +335,13 @@ button:active:not(:disabled) {
 }
 .wx-backdrop[data-kind="storm"] .wx-cloud {
   background: color-mix(in srgb, var(--wx-cloud) 26%, transparent);
+}
+/* Clouds lit by day, dark silhouettes at night — over the painted sky */
+.wx-backdrop[data-night="false"] .wx-cloud {
+  background: color-mix(in srgb, #ffffff 68%, transparent);
+}
+.wx-backdrop[data-night="true"] .wx-cloud {
+  background: color-mix(in srgb, #5a6d8f 40%, transparent);
 }
 @keyframes wx-cloud-drift {
   from {
@@ -328,6 +427,9 @@ button:active:not(:disabled) {
 }
 .wx-backdrop[data-kind="drizzle"] .wx-drop {
   height: 30px;
+}
+.wx-backdrop[data-night="false"] .wx-drop {
+  background: linear-gradient(to bottom, transparent, rgba(52, 84, 120, 0.8));
 }
 @keyframes wx-rain-fall {
   0% {
@@ -524,11 +626,13 @@ button:active:not(:disabled) {
 .wx-smog {
   position: absolute;
   inset: 0;
+  /* Haze hugs the horizon — it must not brown-out the whole sky (Ahvaz) */
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--warning) 30%, transparent),
-    color-mix(in srgb, var(--warning) 15%, transparent) 55%,
-    transparent 82%
+    transparent 42%,
+    color-mix(in srgb, var(--warning) 16%, transparent) 70%,
+    color-mix(in srgb, var(--warning) 32%, transparent) 94%,
+    transparent
   );
   animation: wx-smog-drift 11s ease-in-out infinite alternate;
 }
@@ -661,6 +765,32 @@ button:active:not(:disabled) {
 }
 .wx-trunk {
   fill: color-mix(in srgb, var(--wx-partly) 65%, var(--fg) 35%);
+}
+/* Scene lighting follows the sky: sunlit green by day, silhouettes by night */
+.wx-backdrop[data-night="false"] .wx-canopy {
+  fill: #2f7d46;
+  stroke: #2f7d46;
+}
+.wx-backdrop[data-night="false"] .wx-trunk {
+  fill: #7a4a2b;
+}
+.wx-backdrop[data-night="false"] .wx-ground {
+  background: linear-gradient(
+    to top,
+    rgba(46, 110, 62, 0.55),
+    rgba(46, 110, 62, 0.2) 55%,
+    transparent
+  );
+}
+.wx-backdrop[data-night="true"] .wx-canopy {
+  fill: #0b1f16;
+  stroke: #0b1f16;
+}
+.wx-backdrop[data-night="true"] .wx-trunk {
+  fill: #241a12;
+}
+.wx-backdrop[data-night="true"] .wx-ground {
+  background: linear-gradient(to top, rgba(6, 14, 10, 0.7), rgba(6, 14, 10, 0.25) 55%, transparent);
 }
 .wx-tree-snow {
   fill: #fff;

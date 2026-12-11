@@ -44,7 +44,10 @@ export function WeatherBackdrop({
   visibilityKm?: number | null;
 }) {
   const kind = weatherKind(code, isDay);
-  const night = kind === "clear-night" || kind === "partly-night";
+  // Sky is day or night for every condition (rain at night is still night);
+  // stars/moon only belong to clear-ish kinds. Missing isDay defaults to day.
+  const night = isDay === false;
+  const starry = kind === "clear-night" || kind === "partly-night";
   const rainyBase = kind === "rain" || kind === "drizzle" || kind === "storm";
   const snowBase = kind === "snow";
   // Freezing drizzle/rain codes (56/57/66/67) or any sub-zero temperature.
@@ -77,11 +80,18 @@ export function WeatherBackdrop({
       data-foggy={foggy}
       aria-hidden="true"
     >
-      {kind === "clear-day" || kind === "partly-day" || night ? <span className="wx-glow" /> : null}
+      {kind === "clear-day" || kind === "partly-day" || starry ? <span className="wx-glow" /> : null}
       {kind === "clear-day" || kind === "partly-day" ? <span className="wx-rays" /> : null}
+      {(kind === "clear-day" || kind === "partly-day") && !pollution ? <span className="wx-sun-orb" /> : null}
       {pollution && !night ? <span className="wx-sun-disc" /> : null}
+      {starry ? <span className="wx-moon-disc" /> : null}
 
-      {kind === "partly-day" || night || kind === "cloudy" || kind === "storm" ? (
+      {kind === "partly-day" ||
+      starry ||
+      kind === "cloudy" ||
+      kind === "storm" ||
+      kind === "rain" ||
+      kind === "drizzle" ? (
         <>
           <span className="wx-cloud wx-cloud-a" />
           <span className="wx-cloud wx-cloud-b" />
@@ -99,7 +109,7 @@ export function WeatherBackdrop({
         </>
       ) : null}
 
-      {night ? (
+      {starry ? (
         <>
           <span className="wx-shooting-star" />
           {Array.from({ length: 40 }, (_, i) => (
