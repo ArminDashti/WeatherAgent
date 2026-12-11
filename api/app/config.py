@@ -11,6 +11,14 @@ class Settings(BaseSettings):
     openweathermap_api_key: str = ""
     tomorrow_api_key: str = ""
     visualcrossing_api_key: str = ""
+    # LLM consensus (OpenCode Go, OpenAI-compatible): the model makes the
+    # final decision from all provider responses on every aggregate.
+    # Empty key or llm_consensus_enabled=false = deterministic consensus only.
+    opencode_api_key: str = ""
+    opencode_model: str = "deepseek-v4.1-flash"
+    opencode_base_url: str = "https://opencode.ai/inference/go/openai/v1"
+    llm_consensus_enabled: bool = True
+    llm_timeout_seconds: float = 60.0
     # Optional accounts: guests are auto-provisioned (no login wall); sessions
     # last this many days. The admin token gates GET /api/admin/accounts
     # (empty = endpoint disabled).

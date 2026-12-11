@@ -11,6 +11,10 @@ shape, and reduced to one answer:
 3. Conditions are reduced to coarse families (clear / cloudy / fog / drizzle /
    rain / snow / storm), voted on per service, then mapped back to a WMO code.
 4. Daily rows are aligned by Tehran-local date and combined the same way.
+5. When an OpenCode Go API key is configured, every provider response is
+   then sent to the LLM, which makes the final decision; its values are
+   clamped to the reported ranges (see app.llm_consensus). Any LLM failure
+   keeps the deterministic consensus from steps 1-4.
 
 A provider whose observation is stale (NASA POWER is reanalysis) is reported
 but excluded from the answer.
@@ -35,6 +39,8 @@ from app.providers import (
     visualcrossing,
     wttr,
 )
+from app.config import settings
+from app.llm_consensus import apply_decision, fetch_decision
 from app.weather_codes import code_for_group, group_from_code
 
 TEHRAN = ZoneInfo("Asia/Tehran")
@@ -332,7 +338,7 @@ async def aggregate_city(lat: float, lon: float) -> dict:
         if result["member"] not in ok
     ]
 
-    return {
+    answer = {
         "current": current,
         "daily": daily,
         "sunrise": primary.get("sunrise"),
@@ -353,3 +359,30 @@ async def aggregate_city(lat: float, lon: float) -> dict:
             "generated_at": now.isoformat(),
         },
     }
+
+    # Final decision by the LLM (OpenCode Go): all provider responses go to
+    # the model, which decides the stored values. The decision is clamped
+    # to the reported ranges in apply_decision; any failure keeps the
+    # deterministic consensus above.
+    llm_meta: dict = {
+        "enabled": bool(settings.llm_consensus_enabled and settings.opencode_api_key),
+        "model": settings.opencode_model if settings.llm_consensus_enabled else None,
+    }
+    if llm_meta["enabled"] and ok:
+        try:
+            decision = await fetch_decision(results, current, daily, lat, lon)
+            applied = apply_decision(decision, results, current, daily)
+            if applied is None:
+                raise ValueError("LLM decision had no usable current conditions")
+            current, daily, decided_meta = applied
+            answer["current"] = current
+            answer["daily"] = daily
+            answer["uv_index"] = current.get("uv_index") or answer["uv_index"]
+            answer["provider"] = f"llm:{settings.opencode_model}+" + "+".join(ok)
+            llm_meta.update(decided_meta)
+            llm_meta["applied"] = True
+        except Exception as exc:  # noqa: BLE001 — LLM down must not break the answer
+            llm_meta["applied"] = False
+            llm_meta["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    answer["providers"]["llm"] = llm_meta
+    return answer

@@ -23,6 +23,9 @@ provider's output. On each sync the API queries every reachable source, then:
 3. Reduces conditions to clear / cloudy / fog / drizzle / rain / snow / storm,
    votes per service, and maps the winner back to a WMO code.
 4. Aligns daily rows by Tehran-local date and applies the same rules.
+5. When `OPENCODE_API_KEY` is configured, sends every provider response to
+   the OpenCode Go LLM, whose validated JSON decision is the final answer
+   (see [LLM final decision](#llm-final-decision-opencode-go)).
 
 NASA POWER is reanalysis and typically lags, so it is reported as a reference
 member but excluded from the answer when its latest sample is older than
@@ -38,10 +41,34 @@ Project: **Example Project** · env: **dev** · path: `/`
 | `OPENWEATHERMAP_API_KEY` | Aggregated current + 3-hourly forecast |
 | `TOMORROW_API_KEY` | Aggregated current + daily forecast |
 | `VISUALCROSSING_API_KEY` | Aggregated current + daily forecast |
+| `OPENCODE_API_KEY` | OpenCode Go LLM final decision (see below) |
 
 Open-Meteo, MET Norway, 7Timer!, wttr.in and NASA POWER need no key, so the
 consensus still works when the commercial keys are absent. Copy `.env.example` →
 `.env` and fill names from Infisical (never commit `.env`).
+
+### LLM final decision (OpenCode Go)
+
+When `OPENCODE_API_KEY` is set (and `LLM_CONSENSUS_ENABLED` is not `false`),
+every aggregation — seeded-city sync every 15 minutes and live location
+lookups — sends all normalized provider responses to the OpenCode Go model
+(`OPENCODE_MODEL`, default `deepseek-v4.1-flash`, via the OpenAI-compatible
+`https://opencode.ai/inference/go/openai/v1/chat/completions`). The model's
+JSON decision becomes the stored current conditions and daily forecast, and
+the provider string records it as `llm:<model>+<sources…>`; the model's
+`confidence`/`reasoning` and any failure are kept under
+`providers.llm` in the admin-only consensus breakdown.
+
+The decision is validated against the evidence before it is stored
+(`api/app/llm_consensus.py`): numeric values are clamped to the range the
+providers reported for that field/date, weather codes must be valid WMO
+codes matching their family, daily dates come from the provider responses,
+and `temp_min_c <= temp_max_c` is enforced. Any LLM failure (no key,
+timeout `LLM_TIMEOUT_SECONDS` default 60, malformed reply) falls back to
+the deterministic trimmed-mean consensus unchanged. Note: an
+`OPENCODE_API_KEY` already set in the OS environment takes precedence over
+`.env` when running without Docker (pydantic-settings order); in Docker
+the compose `env_file` value is used.
 
 ## Run (Docker)
 
